@@ -45,7 +45,6 @@
 #include "ssp_global.h"
 #include "stdlib.h"
 #include "ccsp_dm_api.h"
-#include "secure_wrapper.h"
 #include "safec_lib_common.h"
 #include "extender_services.h"
 #include "map_logger.h"
