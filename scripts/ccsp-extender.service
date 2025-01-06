@@ -1,0 +1,18 @@
+# Copyright (c) 2025 Qualcomm Innovation Center, Inc. All rights reserved.
+# SPDX-License-Identifier: ISC
+
+[Unit]
+Description=Cosa service for CcspExtender
+After=qcawifi.service
+Wants=qcawifi.service
+
+[Service]
+Type=forking
+Environment="Subsys=eRT."
+Environment="LOG4C_RCPATH=/etc"
+EnvironmentFile=/etc/device.properties
+ExecStart=/usr/bin/CcspExtender -subsys $Subsys
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

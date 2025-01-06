@@ -1,0 +1,27 @@
+/*
+ * Copyright (c) 2025 Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: ISC
+ */
+
+#ifndef _MESH_EXTENDER_PLATFORM_
+#define _MESH_EXTENDER_PLATFORM_
+
+#define PLATFORM_ETHERNET_IF_PREFIX "eth"
+#define MAPEXT_CONFIG_FILE "/usr/ccsp/ccsp-extender/defaults.json"
+
+int MAPExt_platform_PING_VIA_ETH_BH_START(MAPExt_Device_t* pMapExtDev);
+
+int MAPExt_platform_PING_ETH_BH_SUCCESS(MAPExt_Device_t* pMapExtDev);
+
+int MAPExt_platform_PING_ETH_BH_FAILED(MAPExt_Device_t* pMapExtDev);
+
+int MAPExt_platform_PING_VIA_WIFI_BH_SUCCESS(MAPExt_Device_t* pMapExtDeve);
+
+int MAPExt_platform_PING_VIA_WIFI_BH_FAILED(MAPExt_Device_t* pMapExtDev);
+
+int8_t MAPExt_platformSetRadioDefaults(MAPExt_Device_t* pMapExtDev);
+
+int8_t MAPExt_platformInit(MAPExt_Device_t* pMapExtDev);
+
+#endif
+

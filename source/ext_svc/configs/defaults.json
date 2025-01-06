@@ -1,0 +1,12 @@
+{
+    "MAP_Ext_Configs" : {
+        "DHCPLeaseTimeOut" : 5,
+        "wifiBStaAssocRetryCount" : 3,
+        "PrimaryBridge" : "brlan0",
+        "ping_config" : {
+            "timeout" : 1,
+            "retry_count" : 3
+        }
+    }
+}
+
