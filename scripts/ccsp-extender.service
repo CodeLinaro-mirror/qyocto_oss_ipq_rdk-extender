@@ -12,7 +12,6 @@ Environment="Subsys=eRT."
 Environment="LOG4C_RCPATH=/etc"
 EnvironmentFile=/etc/device.properties
 ExecStart=/usr/bin/CcspExtender -subsys $Subsys
-Restart=always
 
 [Install]
 WantedBy=multi-user.target

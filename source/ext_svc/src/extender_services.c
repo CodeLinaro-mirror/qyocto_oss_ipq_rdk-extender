@@ -556,6 +556,11 @@ MAPExt_Device_t* MAPServiceInit()
         return NULL;
     }
 
+    if (MAPExt_platform_init(pMapExtDev) != 0) {
+        EXTSVC_LOGE("Error Initializing Platform.");
+        return NULL;
+    }
+
     if (MAPExt_mesh_sock_init() != 0) {
         EXTSVC_LOGE("Error Initializing mesh Socket.");
         return NULL;
@@ -567,6 +572,6 @@ MAPExt_Device_t* MAPServiceInit()
 
     MAPService_run(pMapExtDev);
 
-    return NULL;
+    return pMapExtDev;
 }
 

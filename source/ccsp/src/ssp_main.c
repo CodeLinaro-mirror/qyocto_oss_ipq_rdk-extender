@@ -48,6 +48,7 @@
 #include "secure_wrapper.h"
 #include "safec_lib_common.h"
 #include "extender_services.h"
+#include "map_logger.h"
 
 #define DEBUG_INI_NAME "/etc/debug.ini"
 extern char*                                pComponentName;
@@ -60,7 +61,7 @@ int  cmd_dispatch(int  command)
     switch ( command )
     {
         case    'e' :
-            CcspTraceInfo(("Connect to bus daemon...\n"));
+            CCSP_LOGI("Connect to bus daemon...");
             {
                 char                            CName[256];
                 if ( g_Subsystem[0] != 0 )
@@ -126,8 +127,8 @@ static void daemonize(void) {
         break;
     case -1:
         // Error
-        CcspTraceInfo(("Error daemonizing (fork)! %d - %s\n", errno, strerror(
-                errno)));
+        CCSP_LOGI("Error daemonizing (fork)! %d - %s", errno, strerror(
+                errno));
         exit(0);
         break;
     default:
@@ -135,7 +136,7 @@ static void daemonize(void) {
     }
 
     if (setsid() <     0) {
-        CcspTraceInfo(("Error demonizing (setsid)! %d - %s\n", errno, strerror(errno)));
+        CCSP_LOGI("Error demonizing (setsid)! %d - %s", errno, strerror(errno));
         exit(0);
     }
 #ifndef  _DEBUG
@@ -162,28 +163,28 @@ void sig_handler(int sig)
 {
     if ( sig == SIGINT ) {
         signal(SIGINT, sig_handler); /* reset it to this function */
-        CcspTraceInfo(("SIGINT received!\n"));
+        CCSP_LOGI("SIGINT received!");
         exit(0);
     }
     else if ( sig == SIGUSR1 ) {
         signal(SIGUSR1, sig_handler); /* reset it to this function */
-        CcspTraceInfo(("SIGUSR1 received!\n"));
+        CCSP_LOGI("SIGUSR1 received!");
     }
     else if ( sig == SIGUSR2 ) {
-        CcspTraceInfo(("SIGUSR2 received!\n"));
+        CCSP_LOGI("SIGUSR2 received!");
     }
     else if ( sig == SIGCHLD ) {
         signal(SIGCHLD, sig_handler); /* reset it to this function */
-        CcspTraceInfo(("SIGCHLD received!\n"));
+        CCSP_LOGI("SIGCHLD received!");
     }
     else if ( sig == SIGPIPE ) {
         signal(SIGPIPE, sig_handler); /* reset it to this function */
-        CcspTraceInfo(("SIGPIPE received!\n"));
+        CCSP_LOGI("SIGPIPE received!");
     }
     else {
         /* get stack trace first */
         _print_stack_backtrace();
-        CcspTraceInfo(("Signal %d received, exiting!\n", sig));
+        CCSP_LOGI("Signal %d received, exiting!", sig);
         exit(0);
     }
 
@@ -228,7 +229,7 @@ int main(int argc, char* argv[])
                  }
                   else
                   {
-                      CcspTraceError(("Missing in -subsys \n"));
+                      CCSP_LOGE("Missing in -subsys ");
                        exit(0);
                   }
          }
@@ -310,7 +311,13 @@ int main(int argc, char* argv[])
         exit(1);
     }
     rdk_logger_init(DEBUG_INI_NAME);
-    MAPServiceInit();
+    if (MAPServiceInit() == NULL) {
+        CCSP_LOGE("MAPServiceInit failed!");
+        exit(1);
+    } else {
+        CCSP_LOGI("MAPServiceInit succeeded!");
+    }
+
     if ( bRunAsDaemon )
     {
         while(1)
@@ -343,4 +350,3 @@ int main(int argc, char* argv[])
 
     return 0;
 }
-

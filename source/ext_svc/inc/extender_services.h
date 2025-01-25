@@ -133,11 +133,18 @@ typedef struct MultiAPExtenderData {
     int DHCP_lease_check_cnt;
 } MAPExt_Data_t;
 
+typedef struct {
+    char radio_2g_ifname[IFNAMSIZ];
+    char radio_5g_ifname[IFNAMSIZ];
+    char radio_6g_ifname[IFNAMSIZ];
+} MAPExt_platform_priv_t;
+
 typedef struct MultiAPExtender {
     MAPExt_Interface_t *ethIntfList;
     MAPExt_Profile_t ProfileInfo;  //map event --> interface syscfg read --> VAPCreate/configurations
     MAPExt_Service_Configs_t Conf;
     MAPExt_Data_t Data;
+    MAPExt_platform_priv_t platformPriv;
 } MAPExt_Device_t;
 
 void sm_queue_push(MAPExt_Device_t* pMapExtDev,MAPExt_Event_t*  event);
