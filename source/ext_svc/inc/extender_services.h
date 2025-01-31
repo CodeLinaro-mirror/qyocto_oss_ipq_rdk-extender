@@ -147,8 +147,16 @@ typedef struct MultiAPExtender {
     MAPExt_platform_priv_t platformPriv;
 } MAPExt_Device_t;
 
+typedef struct {
+    char ifname[IFNAMSIZ];
+    int vlan;
+    int timeout_sec;
+    int retry_cnt;
+} ping_ele_t;
+
 void sm_queue_push(MAPExt_Device_t* pMapExtDev,MAPExt_Event_t*  event);
 MAPExt_Device_t* MAPServiceInit(void);
-bool pingll2 (char *srcIP, char *dstIP, char *iface, int timeout, int retry);
+bool pingll2 (char *srcIP, char *dstIP, char *iface, int vlan, int timeout, int retry);
+int restart_udhcpc(char* bridge);
 
 #endif /* _EXTENDER_SERVICES_H_ */

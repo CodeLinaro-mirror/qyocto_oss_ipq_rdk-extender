@@ -6,12 +6,58 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <sys/stat.h>
+#include <fcntl.h>
 
 #include "extender_services.h"
 #include "map_logger.h"
 #include "nl80211_utils.h"
 #include "mesh_ext_platform.h"
 #include "mapext_utils.h"
+
+int RADIO_VAPS_2G[] = {0,2,4,6,8,10,12,14,24,26,28,30,32,34,36,38,48};
+int RADIO_VAPS_5G[] = {1,3,5,7,9,11,13,15,25,27,29,31,33,35,37,39,49};
+int RADIO_VAPS_6G[] = {16,17,18,19,20,21,22,23,40,41,42,43,44,45,46,47,50};
+
+/* Will be used once we bring in the cloning functionality to this file
+static int get_qca_radio_idx_from_rdk_vap_idx(MAPExt_Device_t* pMapExtDev, int vap_idx)
+{
+    int i;
+    int radio_idx = -1;
+
+    for (i = 0; i < ARRAY_SZ(RADIO_VAPS_2G); i++) {
+        if (vap_idx == RADIO_VAPS_2G[i]) {
+            if (sscanf(pMapExtDev->platformPriv.radio_2g_ifname, "wifi%d", &radio_idx) != 1) {
+                return -1;
+            }
+            PLT_LOGI("ap index %d is for radio %d", vap_idx, radio_idx);
+            return radio_idx;
+        }
+    }
+
+    for (i = 0; i < ARRAY_SZ(RADIO_VAPS_5G); i++) {
+        if (vap_idx == RADIO_VAPS_5G[i]) {
+            if (sscanf(pMapExtDev->platformPriv.radio_5g_ifname, "wifi%d", &radio_idx) != 1) {
+                return -1;
+            }
+            PLT_LOGI("ap index %d is for radio %d", vap_idx, radio_idx);
+            return radio_idx;
+        }
+    }
+
+    for (i = 0; i < ARRAY_SZ(RADIO_VAPS_6G); i++) {
+        if (vap_idx == RADIO_VAPS_6G[i]) {
+            if (sscanf(pMapExtDev->platformPriv.radio_6g_ifname, "wifi%d", &radio_idx) != 1) {
+                return -1;
+            }
+            PLT_LOGI("ap index %d is for radio %d", vap_idx, radio_idx);
+            return radio_idx;
+        }
+    }
+
+    return -1;
+}
+*/
 
 int MAPExt_platform_PING_VIA_ETH_BH_START(MAPExt_Device_t* pMapExtDev)
 {
@@ -22,20 +68,11 @@ int MAPExt_platform_PING_VIA_ETH_BH_START(MAPExt_Device_t* pMapExtDev)
 int MAPExt_platform_PING_ETH_BH_SUCCESS(MAPExt_Device_t* pMapExtDev)
 {
     (void)pMapExtDev;
-    // if the gateway is reachable then run wsplcd and ezmeshAgent
-    char cmd[MAX_CMD_BUFFER];
-    char buf[MAX_RES_BUFFER];
-
-    snprintf(cmd,sizeof(cmd),"systemctl restart wsplcd; systemctl restart qca-ezmesh");
-    PLT_LOGI("Executing %s", cmd);
-    _syscmd(cmd, buf, sizeof(buf));
-
     return 0;
 }
 
 int MAPExt_platform_PING_ETH_BH_FAILED(MAPExt_Device_t* pMapExtDev)
 {
-    // Create STA interface and try to associate if backhaul info is present.
     (void)pMapExtDev;
     return 0;
 }
@@ -98,6 +135,102 @@ static int get_radio_ifname(MAPExt_Device_t* pMapExtDev)
     return 0;
 }
 
+static void qca_mapAgentRestart()
+{
+    if ( system("systemctl restart qca-wsplcd ") != 0 ) {
+        PLT_LOGE("ERROR restarting qca-wsplcd");
+    } else {
+        PLT_LOGI("qca-wsplcd restarted");
+    }
+
+    if (system("systemctl restart qca-ezmesh ") != 0) {
+        PLT_LOGE("ERROR restarting qca-ezmesh");
+    } else {
+        PLT_LOGI("qca-ezmesh restarted");
+    }
+}
+
+void *MultiAP_Controller_pipe_event(void *fd)
+{
+    char buff[256];
+    int rc = -1, len;
+    fd_set ReadFd;
+    int Fd = *(int *)fd;
+
+    while (1)
+    {
+        memset(buff, 0, sizeof(buff));
+        FD_ZERO(&ReadFd);
+        FD_SET(Fd, &ReadFd);
+        rc = select(Fd+1, &ReadFd, NULL, NULL, NULL);
+        if (rc < 0) {
+            PLT_LOGE("PIPE select error");
+            return NULL;
+        }
+
+        if (FD_ISSET(Fd, &ReadFd)) {
+            len = read(Fd, buff, sizeof(buff) - 1);
+            if (len < 0) {
+                PLT_LOGE("PIPE read error");
+                return NULL;
+            }
+            PLT_LOGI("Received event on PIPE : %s",buff);
+            if (strncmp(buff, "restart_qca_ezmesh_agent", strlen("restart_qca_ezmesh_agent"))==0) {
+                qca_mapAgentRestart();
+            } else {
+                PLT_LOGE("Unknown command received on PIPE %s", buff);
+            }
+        }
+    }
+    return NULL;
+}
+
+int platform_mesh_pipe_listener_init() {
+    pthread_t tid;
+    pthread_attr_t attr;
+    struct stat statbuf;
+    char namePipe[128];
+    int Fd;
+    int ret;
+
+    memset(&statbuf, 0, sizeof(statbuf));
+    snprintf(namePipe, sizeof(namePipe), MESH_PIPE);
+    if (stat(namePipe, &statbuf) != 0 || !S_ISFIFO(statbuf.st_mode)) {
+        unlink(namePipe);
+        ret = mkfifo(namePipe, 0666);
+        if ((ret == -1) && (ret != EEXIST)) {
+            PLT_LOGE("Unable to create pipe file.");
+            return -1;
+        }
+    }
+
+    Fd = open(namePipe, O_RDWR);
+    if (Fd == -1) {
+        PLT_LOGE("Unable to open pipe file.");
+        return -1;
+    }
+
+    pthread_attr_init(&attr);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+
+    pthread_create(&tid, &attr, MultiAP_Controller_pipe_event, &Fd);
+    return 0;
+}
+
+static int set_default_radio_config(MAPExt_Device_t* pMapExtDev)
+{
+    (void)pMapExtDev;
+    char cmd[MAX_CMD_BUFFER];
+    char buf[MAX_RES_BUFFER];
+
+    for (int i = 0; i < MAX_RADIOS; i++) {
+        snprintf(cmd, sizeof(cmd), "cfg80211tool wifi%d no_vlan 1", i);
+        _syscmd(cmd, buf, sizeof(buf));
+    }
+
+    return 0;
+}
+
 int MAPExt_platform_init(MAPExt_Device_t* pMapExtDev)
 {
     FILE *fp;
@@ -109,6 +242,15 @@ int MAPExt_platform_init(MAPExt_Device_t* pMapExtDev)
         return -1;
     }
 
+    if (platform_mesh_pipe_listener_init() != 0) {
+        PLT_LOGE("Error initializing Mesh Pipe");
+        return -1;
+    }
+
+    if (set_default_radio_config(pMapExtDev) != 0) {
+        PLT_LOGE("Error while setting default radio configs");
+    }
+
     fp = fopen("/tmp/wifi_initialized","w+");
     if (fp == NULL) {
         PLT_LOGE("Error creating /tmp/wifi_initialized");
@@ -118,4 +260,3 @@ int MAPExt_platform_init(MAPExt_Device_t* pMapExtDev)
 
     return 0;
 }
-

@@ -5,27 +5,23 @@
 
 #include "extender_services.h"
 #include <stdio.h>
-
-#if defined(FEATURE_SUPPORT_RDKLOG)
-#include "rdk_debug.h"
-#endif
+#include <stdlib.h>
 
 int main( int argc, char **argv )
 {
-    if(argc!=4){
-        printf("Usage: %s <source-ip> <destination-ip> <interface>\n", argv[0]);
+    if(argc!=5){
+        printf("Usage: %s <source-ip> <destination-ip> <interface> <vlan>\n", argv[0]);
         return -1;
     }
 
     char *srcIP = argv[1];
     char *dstIP = argv[2];
     char *iface = argv[3];
+    int vlan = atoi(argv[4]);
 
-#if defined(FEATURE_SUPPORT_RDKLOG)
-    rdk_logger_init("/etc/debug.ini");
-#endif
+    printf("Source IP: %s Destination IP: %s Interface: %s VLAN: %d\n", srcIP, dstIP, iface, vlan);
 
-    if (pingll2(srcIP, dstIP, iface, 1, 3) == true){
+    if (pingll2(srcIP, dstIP, iface, vlan, 1, 3) == true){
         printf("\nPing successfull\n");
     }else{
         printf("\nPing failed\n");
@@ -33,4 +29,3 @@ int main( int argc, char **argv )
 
     return 0;
 }
-
