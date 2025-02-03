@@ -38,6 +38,36 @@
                     <notify>off</notify>
                 </parameter>
             </parameters>
+            <objects>
+                <object>
+                    <name>X_IPQ_Extender</name>
+                    <objectType>object</objectType>
+                    <functions>
+                        <func_GetParamStringValue>X_IPQ_Extender_GetParamStringValue</func_GetParamStringValue>
+                        <func_GetParamIntValue>X_IPQ_Extender_GetParamIntValue</func_GetParamIntValue>
+                    </functions>
+                    <parameters>
+                        <parameter>
+                            <name>OnboardingStatus</name>
+                            <type>string(255)</type>
+                            <syntax>string</syntax>
+                            <notify>off</notify>
+                        </parameter>
+                        <parameter>
+                            <name>GatewayConnectivityStatus</name>
+                            <type>string(255)</type>
+                            <syntax>string</syntax>
+                            <notify>off</notify>
+                        </parameter>
+                        <parameter>
+                            <name>WiFiBHLinkRSSI</name>
+                            <type>int</type>
+                            <syntax>int</syntax>
+                            <notify>off</notify>
+                        </parameter>
+                    </parameters>
+                </object>
+            </objects>
         </object>
         <object>
             <name>X_CISCO_COM_DeviceControl</name>

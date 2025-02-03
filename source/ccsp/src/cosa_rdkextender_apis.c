@@ -402,3 +402,33 @@ CosaDmlWiFiEpDppSetCfg
     }
 
 }
+
+ANSC_STATUS
+CosaDmlDcGetConnectionStatus
+    (
+        ANSC_HANDLE                 hContext,
+        char*                       pValue,
+        ULONG*                      pulSize
+    )
+{
+
+    UNREFERENCED_PARAMETER(hContext);
+    snprintf(pValue, *pulSize, "%s", "Not connected to the Gateway - Error");
+    return ANSC_STATUS_SUCCESS;
+
+}
+
+ANSC_STATUS
+CosaDmlDcGetOnboardingStatus
+    (
+        ANSC_HANDLE                 hContext,
+        char*                       pValue,
+        ULONG*                      pulSize
+    )
+{
+
+    UNREFERENCED_PARAMETER(hContext);
+    snprintf(pValue, *pulSize, "%s", "Extender is online");
+    return ANSC_STATUS_SUCCESS;
+
+}

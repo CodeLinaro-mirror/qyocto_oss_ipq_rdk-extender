@@ -174,13 +174,151 @@ DeviceInfo_GetParamStringValue
 
         return 0;
     }
+
     if (strcmp(ParamName, "SerialNumber") == 0)
     {
+        /* collect value */
         CosaDmlDiGetSerialNumber(NULL, pValue, pulSize);
         return 0;
     }
 
     return -1;
+}
+
+/***********************************************************************
+
+ APIs for Object:
+
+   DeviceInfo.X_IPQ_Extender.
+
+    *  X_IPQ_Extender_GetParamStringValue
+    *  X_IPQ_Extender_GetParamIntValue
+
+***********************************************************************/
+
+/**********************************************************************
+
+    caller:     owner of this object
+
+    prototype:
+
+        ULONG
+        X_IPQ_Extender_GetParamStringValue
+            (
+                ANSC_HANDLE                 hInsContext,
+                char*                       ParamName,
+                char*                       pValue,
+                ULONG*                      pUlSize
+            );
+
+    description:
+
+        This function is called to retrieve string parameter value;
+
+    argument:   ANSC_HANDLE                 hInsContext,
+                The instance handle;
+
+                char*                       ParamName,
+                The parameter name;
+
+                char*                       pValue,
+                The string value buffer;
+
+                ULONG*                      pUlSize
+                The buffer of length of string value;
+                Usually size of 1023 will be used.
+                If it's not big enough, put required size here and return 1;
+
+    return:     0 if succeeded;
+                1 if short of buffer size; (*pUlSize = required size)
+                -1 if not supported.
+
+**********************************************************************/
+
+ULONG
+X_IPQ_Extender_GetParamStringValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        char*                       pValue,
+        ULONG*                      pulSize
+    )
+{
+
+    UNREFERENCED_PARAMETER(hInsContext);
+
+    /* check the parameter name and return the corresponding value */
+
+    if (strcmp(ParamName, "OnboardingStatus") == 0)
+    {
+        /* collect value */
+        if (CosaDmlDcGetOnboardingStatus(NULL, pValue, pulSize) != ANSC_STATUS_SUCCESS)
+            return -1;
+
+        return 0;
+    }
+
+    if (strcmp(ParamName, "GatewayConnectivityStatus") == 0)
+    {
+        /* collect value */
+        if (CosaDmlDcGetConnectionStatus(NULL, pValue, pulSize) != ANSC_STATUS_SUCCESS)
+            return -1;
+
+        return 0;
+    }
+
+    return -1;
+}
+
+/**********************************************************************
+
+    caller:     owner of this object
+
+    prototype:
+
+        BOOL
+        X_IPQ_Extender_GetParamIntValue
+            (
+                ANSC_HANDLE                 hInsContext,
+                char*                       ParamName,
+                int*                        pInt
+            );
+
+    description:
+
+        This function is called to retrieve integer parameter value;
+
+    argument:   ANSC_HANDLE                 hInsContext,
+                The instance handle;
+
+                char*                       ParamName,
+                The parameter name;
+
+                int*                        pInt
+                The buffer of returned integer value;
+
+    return:     TRUE if succeeded.
+
+**********************************************************************/
+
+BOOL
+X_IPQ_Extender_GetParamIntValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        int*                        pInt
+    )
+{
+
+    UNREFERENCED_PARAMETER(hInsContext);
+    if (strcmp(ParamName, "WiFiBHLinkRSSI") == 0)
+    {
+        /* collect value */
+        *pInt = 0;
+        return TRUE;
+    }
+
+    return FALSE;
 }
 
 /***********************************************************************
