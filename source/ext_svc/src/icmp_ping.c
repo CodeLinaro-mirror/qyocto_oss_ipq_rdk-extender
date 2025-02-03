@@ -32,8 +32,6 @@
 #define IP4_HDR_LEN 20
 #define ICMP_HDR_LEN 8
 
-int pingSequenceCnt = 0;
-
 static unsigned short calculate_checksum(unsigned short *buf, int32_t bytes)
 {
     unsigned long sum = 0;
@@ -145,28 +143,34 @@ bool fill_icmp_header(struct icmp *icmphdr, char* data, int datalen)
     icmphdr->icmp_type = ICMP_ECHO;
     icmphdr->icmp_code = 0;
     icmphdr->icmp_id = getpid();
-    icmphdr->icmp_seq = htons(++pingSequenceCnt);
+    icmphdr->icmp_seq = 0;
     icmphdr->icmp_cksum = icmp4_checksum(icmphdr, data, datalen);
 
     return true;
 }
 
-bool fill_ethernet_frame(char* ether_frame, unsigned char *dest, unsigned char *src,
-    struct ip *iphdr, struct icmp *icmphdr, unsigned char *data, int datalen)
+bool fill_ethernet_frame (char* ether_frame, unsigned char *dest, unsigned char *src,
+    int vlan, struct ip *iphdr, struct icmp *icmphdr, unsigned char *data, int datalen)
 {
+    int eth_hdrlen = ETH_HDR_LEN + (vlan == -1 ? 0 : 4); // Add 4 more bytes for 802.1q
     memset(ether_frame, 0, IP_MAXPACKET * sizeof (char));
-    memcpy(ether_frame, dest, 6);
-    memcpy(ether_frame + 6, src, 6);
-    ether_frame[12] = ETH_P_IP / 256;
-    ether_frame[13] = ETH_P_IP % 256;
-    memcpy(ether_frame + ETH_HDR_LEN, iphdr, IP4_HDR_LEN);
-    memcpy(ether_frame + ETH_HDR_LEN + IP4_HDR_LEN, icmphdr, ICMP_HDR_LEN);
-    memcpy(ether_frame + ETH_HDR_LEN + IP4_HDR_LEN + ICMP_HDR_LEN, data, datalen);
+    memcpy (ether_frame, dest, 6);
+    memcpy (ether_frame + 6, src, 6);
+    if (vlan != -1) {
+        memcpy (ether_frame + 12, "\x81\x00", 2);
+        *((uint16_t*)(ether_frame + 14)) = htons(vlan);
+    }
+    ether_frame[eth_hdrlen - 2] = ETH_P_IP / 256;
+    ether_frame[eth_hdrlen - 1] = ETH_P_IP % 256;
+
+    memcpy (ether_frame + eth_hdrlen, iphdr, IP4_HDR_LEN);
+    memcpy (ether_frame + eth_hdrlen + IP4_HDR_LEN, icmphdr, ICMP_HDR_LEN);
+    memcpy (ether_frame + eth_hdrlen + IP4_HDR_LEN + ICMP_HDR_LEN, data, datalen);
 
     return true;
 }
 
-bool pingll2(char *srcIP, char *dstIP, char *iface, int timeout, int trylim)
+bool pingll2(char *srcIP, char *dstIP, char *iface, int vlan, int timeout, int trylim)
 {
     int i, send_sd, recv_sd, datalen, frame_len;
     struct ip send_iphdr, *recv_iphdr;
@@ -181,6 +185,7 @@ bool pingll2(char *srcIP, char *dstIP, char *iface, int timeout, int trylim)
     socklen_t fromlen;
     bool ping_ret = false;
     int sleep_interval = timeout * 1000000 / trylim; // get the time to wait between each ICMP request
+    int eth_hdrlen = ETH_HDR_LEN + (vlan == -1 ? 0 : 4); // Add 4 more bytes for 802.1q
 
     strlcpy(interface, iface, IFNAMSIZ);
 
@@ -221,7 +226,8 @@ bool pingll2(char *srcIP, char *dstIP, char *iface, int timeout, int trylim)
         return false;
     }
 
-    if (fill_ethernet_frame(send_ether_frame, dst_mac, src_mac, &send_iphdr, &send_icmphdr, data, datalen) == false) {
+    if (fill_ethernet_frame(send_ether_frame, dst_mac, src_mac, vlan, &send_iphdr,
+            &send_icmphdr, data, datalen) == false) {
         EXTSVC_LOGE("Failed to fill ethernet frame.");
         return false;
     }
@@ -244,7 +250,7 @@ bool pingll2(char *srcIP, char *dstIP, char *iface, int timeout, int trylim)
         return false;
     }
 
-    frame_len = ETH_HDR_LEN + IP4_HDR_LEN + ICMP_HDR_LEN + datalen;
+    frame_len = eth_hdrlen + IP4_HDR_LEN + ICMP_HDR_LEN + datalen;
     recv_iphdr = (struct ip *)(recv_ether_frame);
     recv_icmphdr = (struct icmp *)(recv_ether_frame + IP4_HDR_LEN);
 

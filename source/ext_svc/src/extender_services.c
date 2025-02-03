@@ -165,8 +165,6 @@ static int MAPExt_network_init(MAPExt_Device_t* pMapExtDev)
 {
     MAPExt_Interface_t *pEthIntf = pMapExtDev->ethIntfList;
     MAPExt_Service_Configs_t *pConf = &pMapExtDev->Conf;
-    char cmd[MAX_CMD_BUFFER];
-    int ret;
 
     if (check_bridge_exists(pConf->PrimaryBridge) == true) {
         EXTSVC_LOGI("Primary Bridge %s exists", pConf->PrimaryBridge);
@@ -201,14 +199,8 @@ static int MAPExt_network_init(MAPExt_Device_t* pMapExtDev)
         pEthIntf = pEthIntf->next;
     }
 
-    snprintf(cmd, sizeof(cmd), "udhcpc -p /var/run/udhcpc-%s.pid -t 0 -i %s -r 192.168.1.1 "
-        "-x hostname:RDK-Extender -C -R -O 212 -O 121 &", pConf->PrimaryBridge, pConf->PrimaryBridge);
-
-    EXTSVC_LOGI("Executing %s", cmd);
-    ret = system(cmd);
-    if (ret != 0) {
-        EXTSVC_LOGE("Error executing udhcpc command");
-        return -1;
+    if (restart_udhcpc(pConf->PrimaryBridge) != 0) {
+        EXTSVC_LOGE("Error restarting udhcpc service on bridge %s", pConf->PrimaryBridge);
     }
 
     return 0;
@@ -331,13 +323,23 @@ void handle_timeout_eth_bh_check(MAPExt_Device_t* pMapExtDev)
 {
     (void)pMapExtDev;
     MAPExt_Interface_t *eth_if_itr;
+    ping_ele_t *ping_ele;
 
     EXTSVC_LOGI("Send ICMP packets to all ethernet interfaces");
     pthread_mutex_lock(&pMapExtDev->Data.ping_lock);
 
     for (eth_if_itr = pMapExtDev->ethIntfList; eth_if_itr != NULL; eth_if_itr = eth_if_itr->next) {
-        EXTSVC_LOGI("Adding interface %s to PING queue", eth_if_itr->ifname);
-        queue_push(pMapExtDev->Data.ping_queue, strndup(eth_if_itr->ifname, IFNAMSIZ));
+        ping_ele = (calloc(1, sizeof(ping_ele_t)));
+        if (ping_ele == NULL) {
+            EXTSVC_LOGE("Error allocating memory for ping ele");
+            continue;
+        }
+        strlcpy(ping_ele->ifname, eth_if_itr->ifname, IFNAMSIZ);
+        ping_ele->vlan = -1; // no VLAN tag for eth backhaul
+        ping_ele->timeout_sec = pMapExtDev->Conf.pingConfig.timeout;
+        ping_ele->retry_cnt = pMapExtDev->Conf.pingConfig.retry_limit;
+        EXTSVC_LOGD("Adding interface %s to PING queue", eth_if_itr->ifname);
+        queue_push(pMapExtDev->Data.ping_queue, ping_ele);
     }
     pthread_cond_signal(&pMapExtDev->Data.ping_cond);
     pthread_mutex_unlock(&pMapExtDev->Data.ping_lock);
@@ -432,8 +434,8 @@ void* MAPExt_ping_thread(void *arg)
 {
     MAPExt_Device_t* pMapExtDev = (MAPExt_Device_t*) arg;
     bool reachable = false;
-    MAPExt_Interface_t *ping_intf;
     MAPExt_Event_t *ping_event;
+    ping_ele_t *ping_ele;
 
     pthread_mutex_init(&pMapExtDev->Data.ping_lock, NULL);
     pthread_cond_init(&pMapExtDev->Data.ping_cond, NULL);
@@ -445,41 +447,43 @@ void* MAPExt_ping_thread(void *arg)
         EXTSVC_LOGI("ping queue signalled %d", queue_count(pMapExtDev->Data.ping_queue));
         while (!queue_is_empty(pMapExtDev->Data.ping_queue)) {
             reachable = false;
-            ping_intf = queue_pop(pMapExtDev->Data.ping_queue);
-            if (ping_intf == NULL) {
+            ping_ele = queue_pop(pMapExtDev->Data.ping_queue);
+            if (ping_ele == NULL) {
                 EXTSVC_LOGW("Ping Queue Empty");
                 continue;
             }
 
             EXTSVC_LOGI("TRY PINGING %s from %s on Interface %s", pMapExtDev->Data.gatewayIp,
-                pMapExtDev->Data.primaryBridgeIp, ping_intf->ifname);
+                pMapExtDev->Data.primaryBridgeIp, ping_ele->ifname);
+
             reachable = pingll2(pMapExtDev->Data.primaryBridgeIp, pMapExtDev->Data.gatewayIp,
-                            ping_intf->ifname, pMapExtDev->Conf.pingConfig.timeout,
-                            pMapExtDev->Conf.pingConfig.retry_limit);
+                            ping_ele->ifname, ping_ele->vlan, ping_ele->timeout_sec,
+                            ping_ele->retry_cnt);
 
             if(reachable) {
                 EXTSVC_LOGI("PING %s from %s Successful on Interface %s", pMapExtDev->Data.gatewayIp,
-                    pMapExtDev->Data.primaryBridgeIp, ping_intf->ifname);
+                    pMapExtDev->Data.primaryBridgeIp, ping_ele->ifname);
                 break;
             } else {
                 EXTSVC_LOGE("PING %s from %s Failed on Interface %s", pMapExtDev->Data.gatewayIp,
-                    pMapExtDev->Data.primaryBridgeIp, ping_intf->ifname);
-                free(ping_intf);
-                ping_intf = NULL;
+                    pMapExtDev->Data.primaryBridgeIp, ping_ele->ifname);
+                free(ping_ele);
+                ping_ele = NULL;
             }
         }
         EXTSVC_LOGI("ping queue processed reachable:%d", reachable);
         ping_event = (MAPExt_Event_t*) calloc(1, sizeof(MAPExt_Event_t));
         if (ping_event == NULL) {
             EXTSVC_LOGE("Error allocating memory for ping event");
+            queue_clear(pMapExtDev->Data.ping_queue);
             continue;
         }
 
         if(reachable) {
             ping_event->type = EVENT_PING_SUCCESS;
-            strlcpy(ping_event->u.ifname, ping_intf->ifname, IFNAMSIZ);
-            free(ping_intf);
-            ping_intf = NULL;
+            strlcpy(ping_event->u.ifname, ping_ele->ifname, IFNAMSIZ);
+            free(ping_ele);
+            ping_ele = NULL;
         } else {
             ping_event->type = EVENT_PING_FAILURE;
         }
