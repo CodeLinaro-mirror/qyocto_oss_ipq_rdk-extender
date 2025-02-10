@@ -59,6 +59,35 @@ static int get_qca_radio_idx_from_rdk_vap_idx(MAPExt_Device_t* pMapExtDev, int v
 }
 */
 
+#define WIRELESS_SECTION "wireless."
+#define IFNAME_STR WIRELESS_SECTION"%s"
+
+int MAPExt_platform_getPrimaryVlan(int *vlan)
+{
+    char buf[IFNAMSIZ] = {0};
+    char cmd[MAX_CMD_BUFFER] = {0}, BHifname[IFNAMSIZ] = {0};
+    int ret = -1;
+
+    snprintf(cmd, sizeof(cmd), "syscfg show | awk '/MapBSSType=72/'");
+    ret = _syscmd(cmd, buf, sizeof(buf));
+    if((ret != 0) || (strlen(buf) == 0)) {
+        PLT_LOGE("%s failed \n", __func__);
+        return ret;
+    }
+
+    sscanf(buf, IFNAME_STR, BHifname);
+    BHifname[strlen(BHifname) -1] = '\0';
+    snprintf(cmd, sizeof(cmd), "syscfg get wireless.%s.map8021qvlan", BHifname);
+    ret = _syscmd(cmd, buf, sizeof(buf));
+    if((ret != 0) || (strlen(buf) == 0)) {
+        PLT_LOGE("%s failed \n", __func__);
+        return ret;
+    }
+
+    *vlan = (int)strtol(buf, (char **)NULL, 10);
+    return 0;
+}
+
 int MAPExt_platform_PING_VIA_ETH_BH_START(MAPExt_Device_t* pMapExtDev)
 {
     (void)pMapExtDev;

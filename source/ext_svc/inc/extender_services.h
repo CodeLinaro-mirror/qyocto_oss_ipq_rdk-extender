@@ -12,13 +12,14 @@
 #include <stdint.h>
 #include <net/if.h>
 #include <arpa/inet.h>
-
+#include <sys/un.h>
 #include "queue.h"
 
 #define DEFAULT_DHCP_LEASE_TIMEOUT 5
 #define MAX_DHCP_LEASE_CHECK_CNT 5
 #define DEFAULT_WIFI_BSTA_ASSOC_RETRY_COUNT 3
 #define DEFAULT_PRIMARY_BRIDGE "brlan0"
+#define DEFAULT_PRIMARY_BRIDGE_MAC_INTF "eth1"
 #define STATE_MACHINE_TIMEOUT 5
 #define DEFAULT_PING_TIMEOUT 1
 #define DEFAULT_PING_RETRY_COUNT 3
@@ -33,6 +34,7 @@
     MAP_EXT_STATUS(STATE_PING_ETH_BH_START) \
     MAP_EXT_STATUS(STATE_PING_ETH_BH_SUCCESS) \
     MAP_EXT_STATUS(STATE_PING_ETH_BH_FAILED) \
+    MAP_EXT_STATUS(STATE_WAIT_FOR_WIFI_BSTA_DHCP_LEASE) \
     MAP_EXT_STATUS(STATE_PING_WIFI_BH_START) \
     MAP_EXT_STATUS(STATE_WIFI_BH_ASSOCIATED) \
     MAP_EXT_STATUS(STATE_WIFI_BH_NOT_ASSOCIATED) \
@@ -60,6 +62,123 @@ typedef enum {
     #undef MAP_EXT_EVENT_TYPE
 } eMAPExt_Event;
 
+#define WPA_EVENT_ASSOC_REJECT "CTRL-EVENT-ASSOC-REJECT "
+#define WPA_EVENT_AUTH_REJECT "CTRL-EVENT-AUTH-REJECT "
+#define WPA_EVENT_TERMINATING "CTRL-EVENT-TERMINATING "
+#define WPA_EVENT_CONNECTED "CTRL-EVENT-CONNECTED - Connection to %s completed [id=%d id_str=]"
+#define WPA_EVENT_DISCONNECTED "CTRL-EVENT-DISCONNECTED bssid=%s reason=%d locally_generated=1"
+#define WPA_EVENT_NETWORK_REMOVED "CTRL-EVENT-NETWORK-REMOVED "
+#define WPA_EVENT_BSS_REMOVED "CTRL-EVENT-BSS-REMOVED %d %s"
+#define WPA_EVENT_BSS_ADDED "CTRL-EVENT-BSS-ADDED "
+#define WPA_ASSOCIATING "Trying to associate with %s (SSID='%s' freq=%d  MHz)"
+#define EAPOL_RECIEVED "EAPOL-RX %s 99"
+#define ASSOC_REQ_RECIEVED "Associated with %s"
+//#define "CTRL-EVENT-SUBNET-STATUS-UPDATE"
+#define WPA_COMPLETED "WPA: Key negotiation completed with %s [PTK=CCMP GTK=CCMP]"
+
+/* DPP events */
+#define DPP_EVENT_AUTH_SUCCESS "DPP-AUTH-SUCCESS "
+#define DPP_EVENT_AUTH_INIT_FAILED "DPP-AUTH-INIT-FAILED "
+#define DPP_EVENT_NOT_COMPATIBLE "DPP-NOT-COMPATIBLE "
+#define DPP_EVENT_RESPONSE_PENDING "DPP-RESPONSE-PENDING "
+#define DPP_EVENT_SCAN_PEER_QR_CODE "DPP-SCAN-PEER-QR-CODE "
+#define DPP_EVENT_AUTH_DIRECTION "DPP-AUTH-DIRECTION "
+#define DPP_EVENT_CONF_RECEIVED "DPP-CONF-RECEIVED "
+#define DPP_EVENT_CONF_SENT "DPP-CONF-SENT "
+#define DPP_EVENT_CONF_FAILED "DPP-CONF-FAILED "
+#define DPP_EVENT_CONN_STATUS_RESULT "DPP-CONN-STATUS-RESULT "
+#define DPP_EVENT_CONFOBJ_AKM "DPP-CONFOBJ-AKM "
+#define DPP_EVENT_CONFOBJ_SSID "DPP-CONFOBJ-SSID "
+#define DPP_EVENT_CONFOBJ_SSID_CHARSET "DPP-CONFOBJ-SSID-CHARSET "
+#define DPP_EVENT_CONFOBJ_PASS "DPP-CONFOBJ-PASS "
+#define DPP_EVENT_CONFOBJ_PSK "DPP-CONFOBJ-PSK "
+#define DPP_EVENT_CONNECTOR "DPP-CONNECTOR "
+#define DPP_EVENT_C_SIGN_KEY "DPP-C-SIGN-KEY "
+#define DPP_EVENT_PP_KEY "DPP-PP-KEY "
+#define DPP_EVENT_NET_ACCESS_KEY "DPP-NET-ACCESS-KEY "
+#define DPP_EVENT_SERVER_NAME "DPP-SERVER-NAME "
+#define DPP_EVENT_CERTBAG "DPP-CERTBAG "
+#define DPP_EVENT_CACERT "DPP-CACERT "
+#define DPP_EVENT_MISSING_CONNECTOR "DPP-MISSING-CONNECTOR "
+#define DPP_EVENT_NETWORK_ID "DPP-NETWORK-ID "
+#define DPP_EVENT_CONFIGURATOR_ID "DPP-CONFIGURATOR-ID "
+#define DPP_EVENT_RX "DPP-RX "
+#define DPP_EVENT_TX "DPP-TX "
+#define DPP_EVENT_TX_STATUS "DPP-TX-STATUS "
+#define DPP_EVENT_FAIL "DPP-FAIL "
+#define DPP_EVENT_PKEX_T_LIMIT "DPP-PKEX-T-LIMIT "
+#define DPP_EVENT_INTRO "DPP-INTRO "
+#define DPP_EVENT_CONF_REQ_RX "DPP-CONF-REQ-RX "
+#define DPP_EVENT_CHIRP_STOPPED "DPP-CHIRP-STOPPED "
+#define DPP_EVENT_MUD_URL "DPP-MUD-URL "
+#define DPP_EVENT_BAND_SUPPORT "DPP-BAND-SUPPORT "
+#define DPP_EVENT_CSR "DPP-CSR "
+#define DPP_EVENT_CHIRP_RX "DPP-CHIRP-RX "
+#define DPP_EVENT_CONF_NEEDED "DPP-CONF-NEEDED "
+#define DPP_EVENT_PB_STATUS "DPP-PB-STATUS "
+#define DPP_EVENT_PB_RESULT "DPP-PB-RESULT "
+#define DPP_EVENT_RELAY_NEEDS_CONTROLLER "DPP-RELAY-NEEDS-CONTROLLER "
+
+typedef enum {
+    WPA_EVENT_ASSOC_REJECT_e,
+    WPA_EVENT_AUTH_REJECT_e,
+    WPA_EVENT_TERMINATING_e,
+    WPA_ASSOCIATING_e,
+    EAPOL_RECIEVED_e,
+    ASSOC_REQ_RECIEVED_e,
+    WPA_COMPLETED_e,
+    WPA_EVENT_CONNECTED_e,
+    WPA_EVENT_DISCONNECTED_e,
+    WPA_EVENT_NETWORK_REMOVED_e,
+    WPA_EVENT_BSS_REMOVED_e,
+    DPP_EVENT_AUTH_SUCCESS_e,
+    DPP_EVENT_AUTH_INIT_FAILED_e,
+    DPP_EVENT_NOT_COMPATIBLE_e,
+    DPP_EVENT_RESPONSE_PENDING_e,
+    DPP_EVENT_SCAN_PEER_QR_CODE_e,
+    DPP_EVENT_AUTH_DIRECTION_e,
+    DPP_EVENT_CONF_RECEIVED_e,
+    DPP_EVENT_CONF_SENT_e,
+    DPP_EVENT_CONF_FAILED_e,
+    DPP_EVENT_CONN_STATUS_RESULT_e,
+    DPP_EVENT_CONFOBJ_AKM_e,
+    DPP_EVENT_CONFOBJ_SSID_e,
+    DPP_EVENT_CONFOBJ_SSID_CHARSET_e,
+    DPP_EVENT_CONFOBJ_PASS_e,
+    DPP_EVENT_CONFOBJ_PSK_e,
+    DPP_EVENT_CONNECTOR_e,
+    DPP_EVENT_C_SIGN_KEY_e,
+    DPP_EVENT_PP_KEY_e,
+    DPP_EVENT_NET_ACCESS_KEY_e,
+    DPP_EVENT_SERVER_NAME_e,
+    DPP_EVENT_CERTBAG_e,
+    DPP_EVENT_CACERT_e,
+    DPP_EVENT_MISSING_CONNECTOR_e,
+    DPP_EVENT_NETWORK_ID_e,
+    DPP_EVENT_CONFIGURATOR_ID_e,
+    DPP_EVENT_RX_e,
+    DPP_EVENT_TX_e,
+    DPP_EVENT_TX_STATUS_e,
+    DPP_EVENT_FAIL_e,
+    DPP_EVENT_PKEX_T_LIMIT_e,
+    DPP_EVENT_INTRO_e,
+    DPP_EVENT_CONF_REQ_RX_e,
+    DPP_EVENT_CHIRP_STOPPED_e,
+    DPP_EVENT_MUD_URL_e,
+    DPP_EVENT_BAND_SUPPORT_e,
+    DPP_EVENT_CSR_e,
+    DPP_EVENT_CHIRP_RX_e,
+    DPP_EVENT_CONF_NEEDED_e,
+    DPP_EVENT_PB_STATUS_e,
+    DPP_EVENT_PB_RESULT_e,
+    DPP_EVENT_RELAY_NEEDS_CONTROLLER_e,
+} BstaEventType_e;
+
+typedef struct MAPExt_BstaEvents {
+    BstaEventType_e event_type;
+    char *event;
+} MAPExt_BstaEvent_t;
+
 typedef struct MAPExt_event {
     eMAPExt_Event type;
     union {
@@ -86,9 +205,25 @@ typedef struct MultiAPExtenderBackhaul {
     bool Ifstate;
 } MAPExt_BackhaulBSS_t;
 
+typedef struct MultiApExtenderBStaWpaCtrl {
+    char bStaIface[64];
+    struct sockaddr_un addr;
+    struct sockaddr_un dest;
+    bool state;
+    int WpaCtrlFd;
+    fd_set rfds;
+    uint8_t eapol;
+    uint8_t BHSrcAPMac[17];
+    uint32_t BSSNID;
+    uint32_t DisassocReason;
+    pthread_cond_t wpa_ctrl_cond;
+    pthread_mutex_t wpa_ctrl_mutex;
+} MAPExt_BackhaulStaData_t;
+
 typedef struct MultiAPExtenderProfile {
     MAPExt_FronthaulBSS_t FHInfo;
     MAPExt_BackhaulBSS_t BHInfo;
+    int primaryVlan;
 } MAPExt_Profile_t;
 
 typedef struct {
@@ -100,6 +235,7 @@ typedef struct MultiAPExtenderConfigs {
     uint8_t DHCPLeaseTimeout;
     uint8_t wifiBStaAssocRetryCount;
     char PrimaryBridge[IFNAMSIZ];
+    char PrimaryBridgeMacIntf[IFNAMSIZ];
     MAPExt_ping_configs_t pingConfig;
 } MAPExt_Service_Configs_t;
 
@@ -110,6 +246,7 @@ typedef struct MultiApExtenderRouteNetlink {
 typedef struct MultiApExtenderBHLinkInfo {
     char BHActiveLink[IFNAMSIZ];
     bool GWReachable;
+    MAPExt_BackhaulStaData_t BstaLink;
 } MAPExt_BackhaulLinkData_t;
 
 typedef struct MultiAPExtenderData {

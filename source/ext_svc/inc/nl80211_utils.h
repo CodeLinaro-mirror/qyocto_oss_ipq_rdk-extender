@@ -19,5 +19,5 @@ bool check_bridge_exists(const char *bridge_name);
 int create_bridge(const char *bridge_name);
 int add_interface_to_bridge(const char *bridge_name, const char *interface_name);
 int set_interface_up(const char *interface_name);
-void _syscmd(char *cmd, char *retBuf, int retBufSize);
+int _syscmd(char *cmd, char *retBuf, int retBufSize);
 

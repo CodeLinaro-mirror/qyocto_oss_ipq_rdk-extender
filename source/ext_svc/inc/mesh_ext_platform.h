@@ -13,6 +13,10 @@
 #define MAX_RADIOS 3
 #define MESH_PIPE "/var/run/mesh_pipe"
 
+int MAPExt_platform_getBStaIface(char *Iface);
+
+int MAPExt_platform_getPrimaryVlan(int *vlan);
+
 int MAPExt_platform_PING_VIA_ETH_BH_START(MAPExt_Device_t* pMapExtDev);
 
 int MAPExt_platform_PING_ETH_BH_SUCCESS(MAPExt_Device_t* pMapExtDev);

@@ -15,8 +15,73 @@
 #include <stdlib.h>
 #include <netdb.h>
 #include <dirent.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
 
 MAPExt_Device_t MAPExt_Dev;
+
+MAPExt_BstaEvent_t BstaDPPEventList[] = {
+    {DPP_EVENT_AUTH_SUCCESS_e,DPP_EVENT_AUTH_SUCCESS},
+    {DPP_EVENT_AUTH_INIT_FAILED_e,DPP_EVENT_AUTH_INIT_FAILED},
+    {DPP_EVENT_NOT_COMPATIBLE_e,DPP_EVENT_NOT_COMPATIBLE},
+    {DPP_EVENT_RESPONSE_PENDING_e,DPP_EVENT_RESPONSE_PENDING},
+    {DPP_EVENT_SCAN_PEER_QR_CODE_e,DPP_EVENT_SCAN_PEER_QR_CODE},
+    {DPP_EVENT_AUTH_DIRECTION_e,DPP_EVENT_AUTH_DIRECTION},
+    {DPP_EVENT_CONF_RECEIVED_e,DPP_EVENT_CONF_RECEIVED},
+    {DPP_EVENT_CONF_SENT_e,DPP_EVENT_CONF_SENT},
+    {DPP_EVENT_CONF_FAILED_e,DPP_EVENT_CONF_FAILED},
+    {DPP_EVENT_CONN_STATUS_RESULT_e,DPP_EVENT_CONN_STATUS_RESULT},
+    {DPP_EVENT_CONFOBJ_AKM_e,DPP_EVENT_CONFOBJ_AKM},
+    {DPP_EVENT_CONFOBJ_SSID_e,DPP_EVENT_CONFOBJ_SSID},
+    {DPP_EVENT_CONFOBJ_SSID_CHARSET_e,DPP_EVENT_CONFOBJ_SSID},
+    {DPP_EVENT_CONFOBJ_PASS_e,DPP_EVENT_CONFOBJ_PASS},
+    {DPP_EVENT_CONFOBJ_PSK_e,DPP_EVENT_CONFOBJ_PSK},
+    {DPP_EVENT_CONNECTOR_e,DPP_EVENT_CONNECTOR},
+    {DPP_EVENT_C_SIGN_KEY_e,DPP_EVENT_C_SIGN_KEY},
+    {DPP_EVENT_PP_KEY_e,DPP_EVENT_PP_KEY},
+    {DPP_EVENT_NET_ACCESS_KEY_e,DPP_EVENT_NET_ACCESS_KEY},
+    {DPP_EVENT_SERVER_NAME_e,DPP_EVENT_SERVER_NAME},
+    {DPP_EVENT_CERTBAG_e,DPP_EVENT_CERTBAG},
+    {DPP_EVENT_CACERT_e,DPP_EVENT_CACERT},
+    {DPP_EVENT_MISSING_CONNECTOR_e,DPP_EVENT_MISSING_CONNECTOR},
+    {DPP_EVENT_NETWORK_ID_e,DPP_EVENT_NETWORK_ID},
+    {DPP_EVENT_CONFIGURATOR_ID_e,DPP_EVENT_CONFIGURATOR_ID},
+    {DPP_EVENT_RX_e,DPP_EVENT_RX},
+    {DPP_EVENT_TX_e,DPP_EVENT_TX},
+    {DPP_EVENT_TX_STATUS_e,DPP_EVENT_TX_STATUS},
+    {DPP_EVENT_FAIL_e,DPP_EVENT_FAIL},
+    {DPP_EVENT_PKEX_T_LIMIT_e,DPP_EVENT_PKEX_T_LIMIT},
+    {DPP_EVENT_INTRO_e,DPP_EVENT_INTRO},
+    {DPP_EVENT_CONF_REQ_RX_e,DPP_EVENT_CONF_REQ_RX},
+    {DPP_EVENT_CHIRP_STOPPED_e,DPP_EVENT_CHIRP_STOPPED},
+    {DPP_EVENT_MUD_URL_e,DPP_EVENT_MUD_URL},
+    {DPP_EVENT_BAND_SUPPORT_e,DPP_EVENT_BAND_SUPPORT},
+    {DPP_EVENT_CSR_e,DPP_EVENT_CSR},
+    {DPP_EVENT_CHIRP_RX_e,DPP_EVENT_CHIRP_RX},
+    {DPP_EVENT_CONF_NEEDED_e,DPP_EVENT_CONF_NEEDED},
+    {DPP_EVENT_PB_STATUS_e,DPP_EVENT_PB_STATUS},
+    {DPP_EVENT_PB_RESULT_e,DPP_EVENT_PB_RESULT},
+    {DPP_EVENT_RELAY_NEEDS_CONTROLLER_e,DPP_EVENT_RELAY_NEEDS_CONTROLLER},
+    {WPA_ASSOCIATING_e,WPA_ASSOCIATING},
+    {ASSOC_REQ_RECIEVED_e,ASSOC_REQ_RECIEVED},
+    {WPA_COMPLETED_e,WPA_COMPLETED},
+};
+
+MAPExt_BstaEvent_t BstaEAPOLEventList[] = {
+    {EAPOL_RECIEVED_e,EAPOL_RECIEVED},
+};
+
+MAPExt_BstaEvent_t BstaCtrlEventList[] = {
+    {WPA_EVENT_CONNECTED_e,WPA_EVENT_CONNECTED},
+    {WPA_EVENT_DISCONNECTED_e,WPA_EVENT_DISCONNECTED},
+    {WPA_EVENT_NETWORK_REMOVED_e,WPA_EVENT_NETWORK_REMOVED},
+    {WPA_EVENT_BSS_REMOVED_e,WPA_EVENT_BSS_REMOVED},
+    {WPA_EVENT_ASSOC_REJECT_e,WPA_EVENT_ASSOC_REJECT},
+    {WPA_EVENT_AUTH_REJECT_e,WPA_EVENT_AUTH_REJECT},
+    {WPA_EVENT_TERMINATING_e,WPA_EVENT_TERMINATING},
+};
 
 const char* mapExtStateToString(eMAPExt_State status)
 {
@@ -73,14 +138,14 @@ static int MAPExt_config_init(MAPExt_Device_t* pMapExtDev)
     root = cJSON_Parse(json_buf);
 
     if (!root){
-        EXTSVC_LOGE("Failed to parse JSON data from %s\n", MAPEXT_CONFIG_FILE);
+        EXTSVC_LOGE("Failed to parse JSON data from %s", MAPEXT_CONFIG_FILE);
         free(json_buf);
         goto set_default_map_ext_config;
     }
 
     cJSON *configs = cJSON_GetObjectItem(root, "MAP_Ext_Configs");
     if (configs == NULL || !cJSON_IsObject(configs)){
-        EXTSVC_LOGE("Invalid JSON format in %s\n", MAPEXT_CONFIG_FILE);
+        EXTSVC_LOGE("Invalid JSON format in %s", MAPEXT_CONFIG_FILE);
         cJSON_Delete(root);
         free(json_buf);
         goto set_default_map_ext_config;
@@ -111,6 +176,15 @@ static int MAPExt_config_init(MAPExt_Device_t* pMapExtDev)
     } else {
         EXTSVC_LOGW("Setting Default value for PrimaryBridge: %s", DEFAULT_PRIMARY_BRIDGE);
         strlcpy(pConf->PrimaryBridge, DEFAULT_PRIMARY_BRIDGE, sizeof(pConf->PrimaryBridge));
+    }
+
+    cJSON *primaryBridgeMac = cJSON_GetObjectItem(configs, "PrimaryBridgeMac");
+    if (primaryBridgeMac && cJSON_IsString(primaryBridgeMac)) {
+        EXTSVC_LOGI("PrimaryBridgeMac is set to: %s", primaryBridgeMac->valuestring);
+        strlcpy(pConf->PrimaryBridgeMacIntf, primaryBridgeMac->valuestring, sizeof(pConf->PrimaryBridgeMacIntf));
+    } else {
+        EXTSVC_LOGW("Setting Default value for PrimaryBridgeMacIntf: %s", DEFAULT_PRIMARY_BRIDGE_MAC_INTF);
+        strlcpy(pConf->PrimaryBridgeMacIntf, DEFAULT_PRIMARY_BRIDGE_MAC_INTF, sizeof(pConf->PrimaryBridgeMacIntf));
     }
 
     cJSON *ping_config = cJSON_GetObjectItem(configs, "ping_config");
@@ -148,6 +222,7 @@ set_default_map_ext_config:
     pConf->DHCPLeaseTimeout = DEFAULT_DHCP_LEASE_TIMEOUT;
     pConf->wifiBStaAssocRetryCount = DEFAULT_WIFI_BSTA_ASSOC_RETRY_COUNT;
     strlcpy(pConf->PrimaryBridge, DEFAULT_PRIMARY_BRIDGE, sizeof(pConf->PrimaryBridge));
+    strlcpy(pConf->PrimaryBridgeMacIntf, DEFAULT_PRIMARY_BRIDGE_MAC_INTF, sizeof(pConf->PrimaryBridgeMacIntf));
     pConf->pingConfig.timeout = DEFAULT_PING_TIMEOUT;
     pConf->pingConfig.retry_limit = DEFAULT_PING_RETRY_COUNT;
 
@@ -165,6 +240,7 @@ static int MAPExt_network_init(MAPExt_Device_t* pMapExtDev)
 {
     MAPExt_Interface_t *pEthIntf = pMapExtDev->ethIntfList;
     MAPExt_Service_Configs_t *pConf = &pMapExtDev->Conf;
+    char cmd[MAX_CMD_BUFFER] = {0};
 
     if (check_bridge_exists(pConf->PrimaryBridge) == true) {
         EXTSVC_LOGI("Primary Bridge %s exists", pConf->PrimaryBridge);
@@ -183,6 +259,8 @@ static int MAPExt_network_init(MAPExt_Device_t* pMapExtDev)
     }
 
     // Add Ethernet interfaces to primary bridge
+    snprintf(cmd, sizeof(cmd), "ifconfig %s hw ether `cat /sys/class/net/%s/address`", pConf->PrimaryBridge, pConf->PrimaryBridgeMacIntf);
+    system(cmd);
 
     while (pEthIntf != NULL) {
         if (set_interface_up(pEthIntf->ifname) != 0) {
@@ -203,6 +281,7 @@ static int MAPExt_network_init(MAPExt_Device_t* pMapExtDev)
         EXTSVC_LOGE("Error restarting udhcpc service on bridge %s", pConf->PrimaryBridge);
     }
 
+
     return 0;
 }
 
@@ -220,6 +299,7 @@ int MAPExt_set_initial_state(MAPExt_Device_t* pMapExtDev)
 void handle_initialize_start(MAPExt_Device_t* pMapExtDev ,MAPExt_Event_t* event)
 {
     int ip_ret;
+    MAPExt_Service_Configs_t *pConf = &pMapExtDev->Conf;
     // Check if the primary bridge has IP
     pMapExtDev->Data.state = STATE_WAIT_FOR_DHCP_LEASE;
     ip_ret = get_interface_ip4_address(pMapExtDev->Conf.PrimaryBridge, pMapExtDev->Data.primaryBridgeIp,
@@ -233,6 +313,11 @@ void handle_initialize_start(MAPExt_Device_t* pMapExtDev ,MAPExt_Event_t* event)
             pMapExtDev->Data.DHCP_lease_check_cnt = 0;
         } else {
             EXTSVC_LOGE("Could not find Gateway IP");
+
+            if (restart_udhcpc(pConf->PrimaryBridge) != 0) {
+                EXTSVC_LOGE("Error restarting udhcpc service on %s", (pConf->PrimaryBridge));
+            }
+
             pMapExtDev->Data.DHCP_lease_check_cnt++;
         }
     } else {
@@ -253,12 +338,435 @@ void handle_eth_bh_start_ping_success(MAPExt_Device_t* pMapExtDev, MAPExt_Event_
     MAPExt_platform_PING_ETH_BH_SUCCESS(pMapExtDev);
 }
 
-void handle_eth_bh_start_ping_failure(MAPExt_Device_t* pMapExtDev, MAPExt_Event_t* event)
+int create_mld_bsta(MAPExt_Device_t* pMapExtDev, bool reconnect)
 {
-    EXTSVC_LOGE("ETH BH Start Ping Failure %s", pMapExtDev->Data.gatewayIp);
+    char basemac[32] = {0};
+    char random_mac_mld[32] = {0};
+    char random_mac_link[32] = {0};
+    char cmd[2048];
+    char buffer[MAX_CMD_BUFFER] = {0};
+    char wpa_supplicant_conf[64];
+    MAPExt_BackhaulLinkData_t *BHLink = (MAPExt_BackhaulLinkData_t *)&pMapExtDev->Data.BHLinkInfo;
+    int ret = -1;
+    int link = 1;
+    FILE* fp;
+
+    fp = fopen("/sys/class/net/wifi0/address", "r");
+
+    fgets(basemac, sizeof(basemac), fp);
+    if (strlen(basemac) == 0) {
+        EXTSVC_LOGE("Error reading base MAC address");
+        return -1;
+    }
+    basemac[strcspn(basemac, "\n")] = '\0';
+    snprintf(cmd, sizeof(cmd), "wifi_api get_unique_mac %s | grep output | cut -d\" \" -f 3", basemac);
+    ret = _syscmd(cmd, buffer, sizeof(buffer));
+    if(ret != 0 || strlen(buffer) == 0) {
+        EXTSVC_LOGE("Error generating random mac address");
+        return -1;
+    }
+    strlcpy(random_mac_mld, buffer, sizeof(random_mac_mld));
+    random_mac_mld[strcspn(random_mac_mld, "\n")] = '\0';
+
+    memset(buffer, 0, sizeof(buffer));
+    snprintf(cmd, sizeof(cmd), "wifi_api get_unique_mac %s | grep output | cut -d\" \" -f 3", basemac);
+    ret = _syscmd(cmd, buffer, sizeof(buffer));
+    if(ret != 0 || strlen(buffer) == 0) {
+        EXTSVC_LOGE("Error generating random mac address");
+        return -1;
+    }
+    strlcpy(random_mac_link, buffer, sizeof(random_mac_link));
+    random_mac_link[strcspn(random_mac_link, "\n")] = '\0';
+
+    snprintf(cmd, sizeof(cmd),
+        "iw dev %s interface dellink link_id 1;"
+        "iw dev %s interface dellink link_id 2;"
+        "iw dev %s interface dellink link_id 0;"
+        "iw dev %s del;"
+        "wlanconfig %s create wlanphy mld-phy0 wlanmode sta;"
+        "iw phy mld-phy0 interface add %s type managed mld_addr %s;"
+        "ifconfig %s up;"
+        "iw dev %s interface addlink link_id %d addr %s;", BHLink->BHActiveLink, BHLink->BHActiveLink,
+        BHLink->BHActiveLink, BHLink->BHActiveLink, BHLink->BHActiveLink, BHLink->BHActiveLink, random_mac_mld,
+        BHLink->BHActiveLink, BHLink->BHActiveLink, link, random_mac_link);
+    EXTSVC_LOGI("Executing %s",cmd);
+    system(cmd);
+
+    snprintf(cmd, sizeof(cmd), "cfg80211tool %s:%d mode 11AEHT160;"
+        "cfg80211tool %s:%d channel 36 0 0 0;"
+        "cfg80211tool %s:%d hide_ssid 0;"
+        "cfg80211tool %s:%d wds 1;"
+        "cfg80211tool %s:%d backhaul 0;"
+        "cfg80211tool %s:%d en_6g_sec_comp 1;"
+        "cfg80211tool %s:%d uapsd 1;"
+        "cfg80211tool %s:%d stafwd 0;"
+        "cfg80211tool %s:%d ssid sta_intf_qca;"
+        "cfg80211tool %s:%d rrm 1;"
+        "cfg80211tool %s:%d rrm_capie 1;"
+        "cfg80211tool %s:%d athnewind 1;"
+        "cfg80211tool %s:%d mscs 0;"
+        "cfg80211tool %s:%d scs 1;"
+        "cfg80211tool %s:%d dscp_action_policy 0;"
+        "cfg80211tool %s:%d mlo_link_rej 1;", BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink,
+        link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link,
+        BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link,
+        BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link,
+        BHLink->BHActiveLink, link);
+    EXTSVC_LOGI("Executing %s",cmd);
+    system(cmd);
+
+    if (reconnect) {
+        snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s -i %s enable_network 0;"
+            "wpa_cli -p /var/run/wpa_supplicant-%s -i %s reconnect", BHLink->BHActiveLink, BHLink->BHActiveLink,
+            BHLink->BHActiveLink, BHLink->BHActiveLink);
+        system(cmd);
+        EXTSVC_LOGI("Executing %s",cmd);
+    } else {
+        system("wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid");
+        snprintf(wpa_supplicant_conf, sizeof(wpa_supplicant_conf), "/nvram/wpa_supplicant-%s.conf", BHLink->BHActiveLink);
+        snprintf(cmd, sizeof(cmd), "wpa_cli -g /var/run/wpa_supplicantglobal interface_add %s %s nl80211 /var/run/wpa_supplicant-%s %s; sleep 1;",
+            BHLink->BHActiveLink, wpa_supplicant_conf, BHLink->BHActiveLink, pMapExtDev->Conf.PrimaryBridge);
+        system(cmd);
+        EXTSVC_LOGI("Executing %s",cmd);
+    }
+
+    return 0;
+}
+
+int handle_eth_bh_start_ping_failure(MAPExt_Device_t* pMapExtDev, MAPExt_Event_t *oldevent)
+{
+    char cmd[MAX_CMD_BUFFER] = {0};
+    char buf[MAX_CMD_BUFFER] = {0};
+    int ret = -1;
+    char wpa_supplicant_conf[64] = {0};
+    struct stat sbuf;
+    char bStaName[IFNAMSIZ];
+    bool use_mld = false;
+    MAPExt_BackhaulLinkData_t *BHLink = (MAPExt_BackhaulLinkData_t *)&pMapExtDev->Data.BHLinkInfo;
+    MAPExt_BackhaulStaData_t *BstaLink = (MAPExt_BackhaulStaData_t *)&BHLink->BstaLink;
+
+    EXTSVC_LOGI("ETH BH Start Ping Failure %s", pMapExtDev->Data.gatewayIp);
     pMapExtDev->Data.state = STATE_PING_ETH_BH_FAILED;
-    free(event);
+
+    ret = _syscmd("syscfg get extender.sta_vap", buf, sizeof(buf));
+    if ((ret != 0) || (strlen(buf) == 0)) {
+        EXTSVC_LOGE("Failed getting extender.sta_vap");
+        free(oldevent);
+        return -1;
+    }
+
+    if (buf[strlen(buf)-1] == '\n') {
+        buf[strlen(buf)-1] = '\0';
+    }
+    if (strstr(buf, "mld") != NULL) {
+        use_mld = true;
+    }
+
+    strlcpy(bStaName, buf, sizeof(bStaName));
+    strlcpy(BHLink->BHActiveLink, bStaName, IFNAMSIZ);
+    snprintf(wpa_supplicant_conf, sizeof(wpa_supplicant_conf), "/nvram/wpa_supplicant-%s.conf", BHLink->BHActiveLink);
+
+    EXTSVC_LOGI("Bsta Conf %s", wpa_supplicant_conf);
+    snprintf(cmd, sizeof(cmd), "pidof wpa_supplicant");
+    ret = _syscmd(cmd, buf, sizeof(buf));
+    if((ret != 0) || (strlen(buf) == 0)) {
+        EXTSVC_LOGE("%s failed ", __func__);
+    }
+    if (atoi(buf) > 0) {
+        if (!use_mld) {
+            snprintf(cmd, sizeof(cmd), "iw %s del", BHLink->BHActiveLink);
+            system(cmd);
+            snprintf(cmd, sizeof(cmd), "iw phy mld-phy0 interface add %s type managed radio_iface wifi1", BHLink->BHActiveLink);
+            system(cmd);
+            snprintf(cmd, sizeof(cmd), "wlanconfig %s create wlandev wifi1 wlanmode sta nosbeacon -cfg80211", BHLink->BHActiveLink);
+            system(cmd);
+            snprintf(cmd, sizeof(cmd), "cfg80211tool %s wds 1", BHLink->BHActiveLink);
+            system(cmd);
+            snprintf(cmd, sizeof(cmd), "ifconfig %s up", BHLink->BHActiveLink);
+            system(cmd);
+            snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s -i %s enable_network 0", BHLink->BHActiveLink, BHLink->BHActiveLink);
+            system(cmd);
+            snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s -i %s reconnect", BHLink->BHActiveLink, BHLink->BHActiveLink);
+            system(cmd);
+        } else {
+            if (create_mld_bsta(pMapExtDev, true) != 0) {
+                EXTSVC_LOGE("Error Reconnecting MLD Backhaul STA");
+            }
+        }
+    }
+    else {
+        if (stat(wpa_supplicant_conf, &sbuf) == 0) {
+            if (!use_mld) {
+                snprintf(cmd, sizeof(cmd), "iw %s del", BHLink->BHActiveLink);
+                system(cmd);
+                snprintf(cmd, sizeof(cmd), "iw phy mld-phy0 interface add %s type managed radio_iface wifi1", BHLink->BHActiveLink);
+                system(cmd);
+                snprintf(cmd, sizeof(cmd), "wlanconfig %s create wlandev wifi1 wlanmode sta nosbeacon -cfg80211", BHLink->BHActiveLink);
+                system(cmd);
+                snprintf(cmd, sizeof(cmd), "cfg80211tool %s wds 1", BHLink->BHActiveLink);
+                system(cmd);
+                snprintf(cmd, sizeof(cmd), "ifconfig %s up", BHLink->BHActiveLink);
+                system(cmd);
+                snprintf(cmd, sizeof(cmd), "wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid");
+                system(cmd);
+                snprintf(cmd, sizeof(cmd), "wpa_cli -g /var/run/wpa_supplicantglobal interface_add %s %s nl80211 /var/run/wpa_supplicant-%s brlan0; sleep 1;",
+                        BHLink->BHActiveLink, wpa_supplicant_conf, BHLink->BHActiveLink);
+                system(cmd);
+            } else {
+                if (create_mld_bsta(pMapExtDev, false) != 0) {
+                    EXTSVC_LOGE("Error creating MLD Backhaul STA");
+                }
+            }
+            EXTSVC_LOGI("signal to wpa_ctrl thread Bsta:%s ", BHLink->BHActiveLink);
+            pthread_mutex_lock(&BstaLink->wpa_ctrl_mutex);
+            pthread_cond_signal(&BstaLink->wpa_ctrl_cond);
+            pthread_mutex_unlock(&BstaLink->wpa_ctrl_mutex);
+        } else  {
+            EXTSVC_LOGI("No supplicant conf found.. Looks Not yet onboarded");
+            MAPExt_Event_t *event = (MAPExt_Event_t*) calloc(1, sizeof(MAPExt_Event_t));
+            if (event == NULL) {
+                EXTSVC_LOGE("Error allocating memory for event");
+                free(oldevent);
+                return -1;
+            }
+
+            event->type = EVENT_START;
+            pMapExtDev->Data.state = STATE_WAIT_FOR_DHCP_LEASE;
+            pMapExtDev->Data.DHCP_lease_check_cnt = 0;
+            pMapExtDev->Data.BHLinkInfo.GWReachable = false;
+            sm_queue_push(pMapExtDev, event);
+        }
+    }
+    free(oldevent);
     MAPExt_platform_PING_ETH_BH_FAILED(pMapExtDev);
+    return 0;
+}
+
+int  handle_wifi_to_eth_switch(MAPExt_Device_t* pMapExtDev, MAPExt_Event_t* oldevent)
+{
+    char cmd[256] = {0};
+    char buf[256] = {0};
+    MAPExt_BackhaulLinkData_t *BHLink = (MAPExt_BackhaulLinkData_t *)&pMapExtDev->Data.BHLinkInfo;
+    int ret;
+    bool use_mld = false;
+
+    ret = _syscmd("syscfg get extender.sta_vap", buf, sizeof(buf));
+    if ((ret != 0) || (strlen(buf) == 0)) {
+        EXTSVC_LOGE("Failed getting extender.sta_vap");
+        free(oldevent);
+        return -1;
+    }
+
+    if (buf[strlen(buf)-1] == '\n') {
+        buf[strlen(buf)-1] = '\0';
+    }
+    if (strstr(buf, "mld") != NULL) {
+        use_mld = true;
+    }
+
+    snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s -i %s disconnect", BHLink->BHActiveLink, BHLink->BHActiveLink);
+    system(cmd);
+    snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s -i %s disable_network 0", BHLink->BHActiveLink, BHLink->BHActiveLink);
+    system(cmd);
+    if (!use_mld) {
+        snprintf(cmd, sizeof(cmd), "iw %s del", BHLink->BHActiveLink);
+        system(cmd);
+    } else {
+        snprintf(cmd, sizeof(cmd),
+            "iw dev %s interface dellink link_id 0;"
+            "iw dev %s interface dellink link_id 1;"
+            "iw dev %s interface dellink link_id 2;"
+            "iw dev %s del;",  BHLink->BHActiveLink, BHLink->BHActiveLink,  BHLink->BHActiveLink, BHLink->BHActiveLink);
+        system(cmd);
+    }
+    free(oldevent);
+
+    snprintf(cmd, sizeof(cmd), "syscfg set wireless.onboarding 0; sh -x sbin/rdk_helper.sh switch_onboard &> test_eth");
+    system(cmd);
+
+    MAPExt_Event_t *event = (MAPExt_Event_t*) calloc(1, sizeof(MAPExt_Event_t));
+    if (event == NULL) {
+        EXTSVC_LOGE("Error allocating memory for event");
+        return -1;
+    }
+
+    event->type = EVENT_START;
+    pMapExtDev->Data.state = STATE_WAIT_FOR_DHCP_LEASE;
+    pMapExtDev->Data.DHCP_lease_check_cnt = 0;
+    pMapExtDev->Data.BHLinkInfo.GWReachable = false;
+
+    if (MAPExt_network_init(pMapExtDev) != 0) {
+        EXTSVC_LOGE("Error Initializing Network.");
+        return -1;
+    }
+
+    sm_queue_push(pMapExtDev, event);
+    return 0;
+}
+
+
+void handle_wifi_bsta_ping_success(MAPExt_Device_t* pMapExtDev, MAPExt_Event_t* event)
+{
+    EXTSVC_LOGI("WiFi BH Start Ping Success %s <-> %s : %s", pMapExtDev->Data.primaryBridgeIp, pMapExtDev->Data.gatewayIp, event->u.ifname);
+    pMapExtDev->Data.state = STATE_PING_WIFI_BH_SUCCESS;
+    pMapExtDev->Data.BHLinkInfo.GWReachable = true;
+    strlcpy(pMapExtDev->Data.BHLinkInfo.BHActiveLink, event->u.ifname, IFNAMSIZ);
+    free(event);
+    MAPExt_platform_PING_ETH_BH_SUCCESS(pMapExtDev);
+}
+
+int handle_wifi_bsta_start_ping(MAPExt_Device_t *arg, MAPExt_Event_t* event)
+{
+    MAPExt_Device_t *pMapExtDev = (MAPExt_Device_t *)arg;
+    MAPExt_Service_Configs_t *pConf = &pMapExtDev->Conf;
+    int ip_ret = 0;
+
+    ip_ret = get_interface_ip4_address(pMapExtDev->Conf.PrimaryBridge, pMapExtDev->Data.primaryBridgeIp,
+            sizeof(pMapExtDev->Data.primaryBridgeIp));
+
+    if (ip_ret == 0) {
+        EXTSVC_LOGI("IP %s found on %s", pMapExtDev->Data.primaryBridgeIp, pMapExtDev->Conf.PrimaryBridge);
+        if (get_default_gateway(pMapExtDev->Data.gatewayIp, sizeof(pMapExtDev->Data.gatewayIp), GATEWAY_IP_GET_TIMEOUT) == 0) {
+            EXTSVC_LOGI("Gateway IP %s found", pMapExtDev->Data.gatewayIp);
+            pMapExtDev->Data.state = STATE_PING_WIFI_BH_START;
+            pMapExtDev->Data.DHCP_lease_check_cnt = 0;
+        } else {
+            EXTSVC_LOGE("Could not find Gateway IP");
+            pMapExtDev->Data.DHCP_lease_check_cnt++;
+        }
+    } else {
+        EXTSVC_LOGI("IP not found on interface %s", pMapExtDev->Conf.PrimaryBridge);
+        pMapExtDev->Data.DHCP_lease_check_cnt++;
+
+        if (restart_udhcpc(pConf->PrimaryBridge) != 0) {
+            EXTSVC_LOGE("Error restarting udhcpc service on %s", (pConf->PrimaryBridge));
+        }
+
+    }
+
+    free(event);
+    event = NULL;
+
+    return 0;
+}
+
+void handle_timeout_wifi_dhcp_leases(MAPExt_Device_t* pMapExtDev)
+{
+    MAPExt_Event_t *event = (MAPExt_Event_t*) calloc(1, sizeof(MAPExt_Event_t));
+    if (event == NULL) {
+        EXTSVC_LOGE("Error allocating memory for event");
+        return;
+    }
+
+    // send another event to check for DHCP leases if the count is less than 5
+    if (pMapExtDev->Data.DHCP_lease_check_cnt <= MAX_DHCP_LEASE_CHECK_CNT) {
+        EXTSVC_LOGI("Sending Event to check for DHCP Leases again. Retry count: %d", pMapExtDev->Data.DHCP_lease_check_cnt);
+        event->type = EVENT_START;
+        sm_queue_push(pMapExtDev, event);
+    } else {
+        EXTSVC_LOGE("Exceeded max number of attempts to check for DHCP lease. Bringing up bSTA");
+        pMapExtDev->Data.state = STATE_PING_WIFI_BH_FAILED;
+        event->type = EVENT_DHCP_NO_IP;
+        sm_queue_push(pMapExtDev, event);
+    }
+
+    return;
+}
+
+
+void handle_timeout_wifi_bsta_check(MAPExt_Device_t* pMapExtDev)
+{
+    MAPExt_BackhaulLinkData_t *BHLink = (MAPExt_BackhaulLinkData_t *)&pMapExtDev->Data.BHLinkInfo;
+    MAPExt_Profile_t *profileInfo = (MAPExt_Profile_t *)&pMapExtDev->ProfileInfo;
+    MAPExt_Interface_t *eth_if_itr;
+    ping_ele_t *ping_ele;
+
+    EXTSVC_LOGI("Send ICMP packets to Bsta %s interface", BHLink->BHActiveLink);
+
+    pthread_mutex_lock(&pMapExtDev->Data.ping_lock);
+    int ping_interface = 1;
+    eth_if_itr = pMapExtDev->ethIntfList;
+    do {
+        ping_ele = (calloc(1, sizeof(ping_ele_t)));
+        if (ping_ele == NULL) {
+            EXTSVC_LOGE("Error allocating memory for ping ele");
+            continue;
+        }
+        switch (ping_interface) {
+            case 1: //bsta
+                strlcpy(ping_ele->ifname, BHLink->BHActiveLink, IFNAMSIZ);
+                ping_ele->vlan = profileInfo->primaryVlan;
+                ping_interface++;
+                break;
+            case 2:
+                strlcpy(ping_ele->ifname, eth_if_itr->ifname, IFNAMSIZ);
+                ping_ele->vlan = -1; // no VLAN tag for eth backhaul
+                eth_if_itr = eth_if_itr->next;
+                break;
+            default:
+                break;
+        }
+        ping_ele->timeout_sec = pMapExtDev->Conf.pingConfig.timeout;
+        ping_ele->retry_cnt = pMapExtDev->Conf.pingConfig.retry_limit;
+        queue_push(pMapExtDev->Data.ping_queue, ping_ele);
+    } while (eth_if_itr != NULL);
+
+    pthread_cond_signal(&pMapExtDev->Data.ping_cond);
+    pthread_mutex_unlock(&pMapExtDev->Data.ping_lock);
+    return;
+}
+
+int handle_wifi_bsta_start(MAPExt_Device_t *arg)
+{
+    MAPExt_Device_t *pMapExtDev = (MAPExt_Device_t *)arg;
+    MAPExt_BackhaulLinkData_t *BHLink = (MAPExt_BackhaulLinkData_t *)&pMapExtDev->Data.BHLinkInfo;
+    MAPExt_BackhaulStaData_t *BstaLink = (MAPExt_BackhaulStaData_t *)&BHLink->BstaLink;
+    MAPExt_Profile_t *profileInfo = (MAPExt_Profile_t *)&pMapExtDev->ProfileInfo;
+    MAPExt_Service_Configs_t *pConf = (MAPExt_Service_Configs_t *)&pMapExtDev->Conf;
+    char cmd[MAX_CMD_BUFFER] = {0};
+
+    if (set_interface_up(pConf->PrimaryBridge) != 0) {
+        EXTSVC_LOGW("Error setting %s to UP", pConf->PrimaryBridge);
+    }
+
+    if (MAPExt_platform_getPrimaryVlan(&profileInfo->primaryVlan)) {
+        EXTSVC_LOGE("Error getPrimaryVLAN");
+    }
+
+    snprintf(cmd, sizeof(cmd), "vconfig add %s %d", BHLink->BHActiveLink, profileInfo->primaryVlan);
+    system(cmd);
+    snprintf(BstaLink->bStaIface, sizeof(BstaLink->bStaIface), "%s.%d", BHLink->BHActiveLink, profileInfo->primaryVlan);
+    if (set_interface_up(BstaLink->bStaIface) != 0) {
+        EXTSVC_LOGW("Error setting %s to UP", BstaLink->bStaIface);
+    }
+
+    //Required for adding the BstaVLAN into bridge
+    if (add_interface_to_bridge(pConf->PrimaryBridge, BstaLink->bStaIface) != 0) {
+        EXTSVC_LOGE("Error adding %s to %s", BstaLink->bStaIface, pConf->PrimaryBridge);
+    } else {
+        EXTSVC_LOGD("%s added to %s", BstaLink->bStaIface, pConf->PrimaryBridge);
+    }
+
+    if (restart_udhcpc(pConf->PrimaryBridge) != 0) {
+        EXTSVC_LOGE("Error restarting udhcpc service on %s", (pConf->PrimaryBridge));
+    }
+
+    snprintf(cmd, sizeof(cmd), "syscfg set wireless.onboarding 1; sh -x sbin/rdk_helper.sh switch_onboard &> test_wifi");
+    system(cmd);
+
+    MAPExt_Event_t *event = (MAPExt_Event_t*) calloc(1, sizeof(MAPExt_Event_t));
+    if (event == NULL) {
+        EXTSVC_LOGE("Error allocating memory for event");
+        return -1;
+    }
+
+    event->type = EVENT_START;
+    pMapExtDev->Data.state = STATE_WAIT_FOR_WIFI_BSTA_DHCP_LEASE;
+    pMapExtDev->Data.DHCP_lease_check_cnt = 0;
+
+    sm_queue_push(pMapExtDev, event);
+
+    return 0;
 }
 
 void MAPExt_process_state_event(MAPExt_Device_t* pMapExtDev, eMAPExt_State currentState, MAPExt_Event_t* event)
@@ -269,6 +777,9 @@ void MAPExt_process_state_event(MAPExt_Device_t* pMapExtDev, eMAPExt_State curre
                 case STATE_INITIALIZE:
                 case STATE_WAIT_FOR_DHCP_LEASE:
                     handle_initialize_start(pMapExtDev ,event);
+                    break;
+                case STATE_WAIT_FOR_WIFI_BSTA_DHCP_LEASE:
+                    handle_wifi_bsta_start_ping(pMapExtDev, event);
                     break;
                 default:
             }
@@ -281,6 +792,9 @@ void MAPExt_process_state_event(MAPExt_Device_t* pMapExtDev, eMAPExt_State curre
                     break;
                 case STATE_PING_ETH_BH_SUCCESS:
                     break;
+                case STATE_PING_WIFI_BH_START:
+                    handle_wifi_bsta_ping_success(pMapExtDev, event);
+                    break;
                 default:
             }
             break;
@@ -288,11 +802,26 @@ void MAPExt_process_state_event(MAPExt_Device_t* pMapExtDev, eMAPExt_State curre
         case EVENT_PING_FAILURE:
             switch(currentState) {
                 case STATE_PING_ETH_BH_START:
+                case STATE_PING_ETH_BH_SUCCESS:
                     handle_eth_bh_start_ping_failure(pMapExtDev, event);
+                    break;
+                case STATE_PING_WIFI_BH_START:
+                case STATE_PING_WIFI_BH_SUCCESS:
+                    handle_wifi_to_eth_switch(pMapExtDev, event);
                     break;
                 default:
             }
             break;
+        case EVENT_DHCP_NO_IP:
+            switch (currentState) {
+                case STATE_PING_ETH_BH_FAILED:
+                    handle_eth_bh_start_ping_failure(pMapExtDev, event);
+                    break;
+                case STATE_PING_WIFI_BH_FAILED:
+                    handle_wifi_to_eth_switch(pMapExtDev, event);
+                    break;
+                default:
+            }
         default:
     }
     return;
@@ -353,10 +882,16 @@ void process_timeout_events(MAPExt_Device_t* pMapExtDev)
         case STATE_WAIT_FOR_DHCP_LEASE:
             handle_timeout_for_dhcp_leases(pMapExtDev);
             break;
-
+        case STATE_WAIT_FOR_WIFI_BSTA_DHCP_LEASE:
+            handle_timeout_wifi_dhcp_leases(pMapExtDev);
+            break;
         case STATE_PING_ETH_BH_START:
         case STATE_PING_ETH_BH_SUCCESS:
             handle_timeout_eth_bh_check(pMapExtDev);
+            break;
+        case STATE_PING_WIFI_BH_START:
+        case STATE_PING_WIFI_BH_SUCCESS:
+            handle_timeout_wifi_bsta_check(pMapExtDev);
             break;
 
         default:
@@ -433,7 +968,7 @@ int MAPExt_state_machine_init(MAPExt_Device_t* pMapExtDev)
 void* MAPExt_ping_thread(void *arg)
 {
     MAPExt_Device_t* pMapExtDev = (MAPExt_Device_t*) arg;
-    bool reachable = false;
+    bool reachable = false, eth_reachable = false, wifibsta_reachable = false;
     MAPExt_Event_t *ping_event;
     ping_ele_t *ping_ele;
 
@@ -445,6 +980,15 @@ void* MAPExt_ping_thread(void *arg)
         EXTSVC_LOGI("Waiting for ping queue");
         pthread_cond_wait(&pMapExtDev->Data.ping_cond, &pMapExtDev->Data.ping_lock);
         EXTSVC_LOGI("ping queue signalled %d", queue_count(pMapExtDev->Data.ping_queue));
+        eth_reachable = false; wifibsta_reachable = false;
+
+        ping_event = (MAPExt_Event_t*) calloc(1, sizeof(MAPExt_Event_t));
+        if (ping_event == NULL) {
+            EXTSVC_LOGE("Error allocating memory for ping event");
+            queue_clear(pMapExtDev->Data.ping_queue);
+            continue;
+        }
+
         while (!queue_is_empty(pMapExtDev->Data.ping_queue)) {
             reachable = false;
             ping_ele = queue_pop(pMapExtDev->Data.ping_queue);
@@ -460,39 +1004,219 @@ void* MAPExt_ping_thread(void *arg)
                             ping_ele->ifname, ping_ele->vlan, ping_ele->timeout_sec,
                             ping_ele->retry_cnt);
 
-            if(reachable) {
-                EXTSVC_LOGI("PING %s from %s Successful on Interface %s", pMapExtDev->Data.gatewayIp,
-                    pMapExtDev->Data.primaryBridgeIp, ping_ele->ifname);
-                break;
+            //wifi case eth is reachable switch to eth, no break;
+            //eth case any one interface is success break;
+            if (pMapExtDev->Data.state ==  STATE_PING_WIFI_BH_START || pMapExtDev->Data.state == STATE_PING_WIFI_BH_SUCCESS)
+            {
+                if (reachable) {
+                    if (strstr(ping_ele->ifname, "eth")) {
+                        EXTSVC_LOGI("GW successfully reachable through %s, Switch to Ethernet", ping_ele->ifname);
+                        eth_reachable = 1;
+                    } else {
+                        EXTSVC_LOGI("GW successfully reachable through %s ", ping_ele->ifname);
+                        wifibsta_reachable = 1;
+                    }
+                    ping_event->type = EVENT_PING_SUCCESS;
+                    strlcpy(ping_event->u.ifname, ping_ele->ifname, IFNAMSIZ);
+                } else {
+                    EXTSVC_LOGE("PING %s from %s Failed on Interface %s", pMapExtDev->Data.gatewayIp,
+                            pMapExtDev->Data.primaryBridgeIp, ping_ele->ifname);
+                }
+                free(ping_ele);
+                ping_ele = NULL;
             } else {
-                EXTSVC_LOGE("PING %s from %s Failed on Interface %s", pMapExtDev->Data.gatewayIp,
-                    pMapExtDev->Data.primaryBridgeIp, ping_ele->ifname);
+                if (reachable) {
+                    EXTSVC_LOGI("GW successfully reachable through %s ", ping_ele->ifname);
+                    eth_reachable = 1;
+                    ping_event->type = EVENT_PING_SUCCESS;
+                    strlcpy(ping_event->u.ifname, ping_ele->ifname, IFNAMSIZ);
+                } else {
+                    EXTSVC_LOGI("GW reachable failed through %s ", ping_ele->ifname);
+                }
                 free(ping_ele);
                 ping_ele = NULL;
             }
         }
-        EXTSVC_LOGI("ping queue processed reachable:%d", reachable);
-        ping_event = (MAPExt_Event_t*) calloc(1, sizeof(MAPExt_Event_t));
-        if (ping_event == NULL) {
-            EXTSVC_LOGE("Error allocating memory for ping event");
-            queue_clear(pMapExtDev->Data.ping_queue);
-            continue;
-        }
 
-        if(reachable) {
-            ping_event->type = EVENT_PING_SUCCESS;
-            strlcpy(ping_event->u.ifname, ping_ele->ifname, IFNAMSIZ);
-            free(ping_ele);
-            ping_ele = NULL;
-        } else {
+        if (pMapExtDev->Data.state >= STATE_PING_WIFI_BH_START) {
+            if (eth_reachable)
+                ping_event->type = EVENT_PING_FAILURE;
+            else if (!eth_reachable && !wifibsta_reachable)
+                ping_event->type = EVENT_PING_FAILURE;
+        } else if (pMapExtDev->Data.state >= STATE_PING_ETH_BH_START && 
+            pMapExtDev->Data.state <= STATE_PING_ETH_BH_SUCCESS && !eth_reachable)
             ping_event->type = EVENT_PING_FAILURE;
-        }
+
+        EXTSVC_LOGI("ping queue processed reachable:%d", reachable);
 
         queue_clear(pMapExtDev->Data.ping_queue);
         sm_queue_push(pMapExtDev, ping_event);
     }
 
     return NULL;
+}
+
+void *MAPExt_wpa_ctrl_events_thread(void *arg)
+{
+    MAPExt_Device_t *pMapExtDev = (MAPExt_Device_t *)arg;
+    MAPExt_BackhaulLinkData_t *BHLink = (MAPExt_BackhaulLinkData_t *)&pMapExtDev->Data.BHLinkInfo;
+    MAPExt_BackhaulStaData_t *BstaLink = (MAPExt_BackhaulStaData_t *)&BHLink->BstaLink;
+
+    char buff[256] = {0}, *dup_str, *token = NULL, *buf;
+    int rc = -1, rbytes = -1;
+    size_t BstaEventList_Count = -1;
+    MAPExt_BstaEvent_t *ptr_event = NULL;
+
+    while (1) {
+        EXTSVC_LOGI("BstaLink ctrl event thread waiting for signal.. ");
+        pthread_mutex_lock(&BstaLink->wpa_ctrl_mutex);
+        pthread_cond_wait(&BstaLink->wpa_ctrl_cond, &BstaLink->wpa_ctrl_mutex);
+        EXTSVC_LOGI("BstaLink ctrl event thread signal.. recieved ");
+
+        BstaLink->WpaCtrlFd = socket(PF_UNIX, SOCK_DGRAM, 0);
+        BstaLink->addr.sun_family = AF_UNIX;
+        snprintf(BstaLink->addr.sun_path, sizeof(BstaLink->addr.sun_path), "/tmp/wpa_ctrl_-%s", BHLink->BHActiveLink);
+        unlink(BstaLink->addr.sun_path);
+        if (bind(BstaLink->WpaCtrlFd, (struct sockaddr *)&BstaLink->addr, sizeof(BstaLink->addr)) < 0) {
+            EXTSVC_LOGE("BstaLink ctrl bind to socket failed ");
+
+            if (unlink(BstaLink->addr.sun_path) < 0) {
+                EXTSVC_LOGE("BstaLink Unlink %s failed ", BstaLink->addr.sun_path);
+                goto fail;
+            }
+
+            BstaLink->dest.sun_family = AF_UNIX;
+            snprintf(BstaLink->dest.sun_path, sizeof(BstaLink->dest.sun_path), "/var/run/wpa_supplicant-%s/%s", BHLink->BHActiveLink, BHLink->BHActiveLink);
+            if (connect(BstaLink->WpaCtrlFd, (struct sockaddr *)&BstaLink->dest, sizeof(BstaLink->dest)) < 0) {
+                EXTSVC_LOGE("BstaLink ctrl connect to socket failed ");
+                goto fail;
+            }
+        }
+
+        BstaLink->dest.sun_family = AF_UNIX;
+        snprintf(BstaLink->dest.sun_path, sizeof(BstaLink->dest.sun_path), "/var/run/wpa_supplicant-%s/%s", BHLink->BHActiveLink, BHLink->BHActiveLink);
+        if (connect(BstaLink->WpaCtrlFd, (struct sockaddr *)&BstaLink->dest, sizeof(BstaLink->dest)) < 0) {
+            EXTSVC_LOGE("BstaLink ctrl connect to socket failed ");
+            goto fail;
+        } else {
+            EXTSVC_LOGI("successfully bound to %s ctrl iface ", BstaLink->dest.sun_path);
+        }
+
+        if (send(BstaLink->WpaCtrlFd, "ATTACH", strlen("ATTACH"), 0) < 0)
+        {
+            EXTSVC_LOGE("sending ATTACH to %s is failed ", BstaLink->dest.sun_path);
+        } else {
+            EXTSVC_LOGI("sending ATTACH to %s is success", BstaLink->dest.sun_path);
+        }
+        while (1)
+        {
+            FD_ZERO(&BstaLink->rfds);
+            FD_SET(BstaLink->WpaCtrlFd, &BstaLink->rfds);
+            EXTSVC_LOGD("BstaLink waiting in select ");
+            rc = select(BstaLink->WpaCtrlFd + 1, &BstaLink->rfds, NULL, NULL, NULL);
+            if (rc < 0) {
+                EXTSVC_LOGE("BstaLink ctrl event thread select failed ");
+            }
+            BstaEventList_Count = -1; ptr_event = NULL;
+            if (FD_ISSET(BstaLink->WpaCtrlFd, &BstaLink->rfds)) {
+                memset(buff, 0, sizeof(buff));
+                rbytes = recv(BstaLink->WpaCtrlFd, buff, sizeof(buff), 0);
+                if (rbytes < 0) 
+                {
+                    EXTSVC_LOGE("BstaLink ctrl bind to socket failed ");
+                    goto fail;
+                }
+                buf = buff;
+                buf+=3;
+                dup_str = strdup(buf);
+
+                if (strstr(buff, WPA_EVENT_BSS_ADDED)) {
+                //    EXTSVC_LOGD("event recieved : %s      continue...",buff);
+                    continue;
+                } else if(strstr(buff, "CTRL-EVENT")) {
+                    token = strtok_r( dup_str," ", &dup_str);
+                    ptr_event = (MAPExt_BstaEvent_t *)&BstaCtrlEventList;
+                    BstaEventList_Count = sizeof(BstaCtrlEventList)/sizeof(BstaCtrlEventList[0]) - 1;
+                } else if (strstr(buff, "EAPOL")) {
+                    token = strtok_r( dup_str," ", &dup_str);
+                    ptr_event = (MAPExt_BstaEvent_t *)&BstaEAPOLEventList;
+                    BstaEventList_Count = sizeof(BstaEAPOLEventList)/sizeof(BstaEAPOLEventList[0]) - 1;
+                } else if (strstr(buff, "DPP")) {
+                    token = strtok_r( dup_str," ", &dup_str);
+                    ptr_event = (MAPExt_BstaEvent_t *)&BstaDPPEventList;
+                    BstaEventList_Count = sizeof(BstaDPPEventList)/sizeof(BstaDPPEventList[0]) - 1;
+                }
+
+                EXTSVC_LOGD("token : %s BstaEventList_Count : %d", token,BstaEventList_Count );
+                while (ptr_event && token && BstaEventList_Count != -1) {
+                    EXTSVC_LOGD("event recieved : %s count:%d str:%s len:%d ", buf, BstaEventList_Count, ((ptr_event) + BstaEventList_Count)->event, strlen(token));
+                    if (!strncmp(token, ((ptr_event) + BstaEventList_Count)->event, strlen(token)-1))
+                    {
+                        EXTSVC_LOGD("event %d recieved : %s", ((ptr_event) + BstaEventList_Count)->event_type, buf);
+                        switch (((ptr_event) + BstaEventList_Count)->event_type)
+                        {
+                            case EAPOL_RECIEVED_e:
+                                BstaLink->eapol+=2;
+                                sscanf(buf, EAPOL_RECIEVED, BstaLink->BHSrcAPMac);
+                                EXTSVC_LOGI("eapol M%d recieved from %s", BstaLink->eapol, BstaLink->BHSrcAPMac);
+                                break;
+                            case WPA_EVENT_CONNECTED_e:
+                                sscanf(buf, WPA_EVENT_CONNECTED, BstaLink->BHSrcAPMac, &BstaLink->BSSNID);
+                                EXTSVC_LOGI("WPA_EVENT_CONNECTED with :%s nid:%d", BstaLink->BHSrcAPMac, BstaLink->BSSNID);
+                                handle_wifi_bsta_start(pMapExtDev);
+                                break;
+                            case WPA_EVENT_DISCONNECTED_e:
+                                BstaLink->eapol=0;
+                                sscanf(buf, WPA_EVENT_DISCONNECTED, BstaLink->BHSrcAPMac, &BstaLink->DisassocReason);
+                                EXTSVC_LOGI("WPA_EVENT_DISCONNECTED from %s reason : %d", BstaLink->BHSrcAPMac, BstaLink->DisassocReason);
+                                break;
+                            case WPA_EVENT_BSS_REMOVED_e:
+                                //sscanf(buf, WPA_EVENT_BSS_REMOVED, &BSSNID, BHSrcAPMac);
+                                //if ((strncmp(BHSrcAPMac, BstaLink->BHSrcAPMac, strlen(BstaLink->BHSrcAPMac) == 0)))
+                                    //EXTSVC_LOGD("WPA_EVENT_BSS_REMOVED ath%d nid:%d BHAP:%s ", BHLink->BHActiveLink, BSSNID, BHSrcAPMac);
+                                break;
+                            case WPA_EVENT_NETWORK_REMOVED_e:
+                                EXTSVC_LOGI("WPA_EVENT_NETWORK_REMOVED %s ", BHLink->BHActiveLink);
+                                break;
+                            default:
+                                break;
+                        }
+                        break;
+                    }
+                    BstaEventList_Count--;
+                }
+            }   //recv
+        }   //select wait
+        pthread_mutex_unlock(&BstaLink->wpa_ctrl_mutex);
+        //close(BstaLink->WpaCtrlFd);
+    }
+    close(BstaLink->WpaCtrlFd);
+    unlink(BstaLink->addr.sun_path);
+    pthread_exit(NULL);
+
+fail:
+    pthread_mutex_unlock(&BstaLink->wpa_ctrl_mutex);
+    close(BstaLink->WpaCtrlFd);
+    BstaLink->WpaCtrlFd = -1;
+    unlink(BstaLink->addr.sun_path);
+    pthread_exit(NULL);
+}
+
+int MAPExt_bSta_wpa_ctrl_events_init(MAPExt_Device_t* pMapExtDev)
+{
+    pthread_t tid;
+    pthread_attr_t attr;
+    char cmd[MAX_CMD_BUFFER] = {0};
+
+    pthread_attr_init(&attr);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+
+    snprintf(cmd, sizeof(cmd), "killall wpa_supplicant");
+    system(cmd);
+
+    EXTSVC_LOGI("BstaLink ctrl event thread starting ");
+    pthread_create(&tid, &attr, MAPExt_wpa_ctrl_events_thread, (void *)pMapExtDev);
+    return 0;
 }
 
 int MAPExt_pinger_init(MAPExt_Device_t* pMapExtDev)
@@ -545,6 +1269,11 @@ MAPExt_Device_t* MAPServiceInit()
         return NULL;
     }
 
+    if (MAPExt_bSta_wpa_ctrl_events_init(pMapExtDev) != 0) {
+        EXTSVC_LOGE("Error Initializing Ping Thread.");
+        return NULL;
+    }
+
     if (MAPExt_state_machine_init(pMapExtDev) != 0) {
         EXTSVC_LOGE("Error Initializing state machine.");
         return NULL;
@@ -572,10 +1301,12 @@ MAPExt_Device_t* MAPServiceInit()
 
     if (MAPExt_set_initial_state(pMapExtDev) != 0) {
         EXTSVC_LOGE("Error setting Initial state.");
+        return NULL;
     }
 
     MAPService_run(pMapExtDev);
 
     return pMapExtDev;
 }
+
 
