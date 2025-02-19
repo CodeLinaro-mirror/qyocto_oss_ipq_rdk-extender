@@ -344,21 +344,32 @@ int create_mld_bsta(MAPExt_Device_t* pMapExtDev, bool reconnect)
     char random_mac_mld[32] = {0};
     char random_mac_link[32] = {0};
     char cmd[2048];
+    char file_path[128] = {0};
     char buffer[MAX_CMD_BUFFER] = {0};
     char wpa_supplicant_conf[64];
     MAPExt_BackhaulLinkData_t *BHLink = (MAPExt_BackhaulLinkData_t *)&pMapExtDev->Data.BHLinkInfo;
     int ret = -1;
-    int link = 1;
+    int link = -1;
     FILE* fp;
+    char bsta_radios[128] = {0};
+
+    ret = _syscmd("syscfg get extender.bsta_links", bsta_radios, sizeof(bsta_radios));
+    if (ret != 0 || strlen(bsta_radios) == 0) {
+        EXTSVC_LOGE("Error getting bsta links. Using 5Ghz");
+        strlcpy(bsta_radios, pMapExtDev->platformPriv.radio_5g_ifname, sizeof(bsta_radios));
+    }
+    bsta_radios[strcspn(bsta_radios, "\n")] ='\0';
 
     fp = fopen("/sys/class/net/wifi0/address", "r");
 
     fgets(basemac, sizeof(basemac), fp);
     if (strlen(basemac) == 0) {
         EXTSVC_LOGE("Error reading base MAC address");
+        fclose(fp);
         return -1;
     }
     basemac[strcspn(basemac, "\n")] = '\0';
+    fclose(fp);
     snprintf(cmd, sizeof(cmd), "wifi_api get_unique_mac %s | grep output | cut -d\" \" -f 3", basemac);
     ret = _syscmd(cmd, buffer, sizeof(buffer));
     if(ret != 0 || strlen(buffer) == 0) {
@@ -368,16 +379,6 @@ int create_mld_bsta(MAPExt_Device_t* pMapExtDev, bool reconnect)
     strlcpy(random_mac_mld, buffer, sizeof(random_mac_mld));
     random_mac_mld[strcspn(random_mac_mld, "\n")] = '\0';
 
-    memset(buffer, 0, sizeof(buffer));
-    snprintf(cmd, sizeof(cmd), "wifi_api get_unique_mac %s | grep output | cut -d\" \" -f 3", basemac);
-    ret = _syscmd(cmd, buffer, sizeof(buffer));
-    if(ret != 0 || strlen(buffer) == 0) {
-        EXTSVC_LOGE("Error generating random mac address");
-        return -1;
-    }
-    strlcpy(random_mac_link, buffer, sizeof(random_mac_link));
-    random_mac_link[strcspn(random_mac_link, "\n")] = '\0';
-
     snprintf(cmd, sizeof(cmd),
         "iw dev %s interface dellink link_id 1;"
         "iw dev %s interface dellink link_id 2;"
@@ -385,35 +386,62 @@ int create_mld_bsta(MAPExt_Device_t* pMapExtDev, bool reconnect)
         "iw dev %s del;"
         "wlanconfig %s create wlanphy mld-phy0 wlanmode sta;"
         "iw phy mld-phy0 interface add %s type managed mld_addr %s;"
-        "ifconfig %s up;"
-        "iw dev %s interface addlink link_id %d addr %s;", BHLink->BHActiveLink, BHLink->BHActiveLink,
+        "ifconfig %s up;", BHLink->BHActiveLink, BHLink->BHActiveLink,
         BHLink->BHActiveLink, BHLink->BHActiveLink, BHLink->BHActiveLink, BHLink->BHActiveLink, random_mac_mld,
-        BHLink->BHActiveLink, BHLink->BHActiveLink, link, random_mac_link);
+        BHLink->BHActiveLink);
     EXTSVC_LOGI("Executing %s",cmd);
     system(cmd);
 
-    snprintf(cmd, sizeof(cmd), "cfg80211tool %s:%d mode 11AEHT160;"
-        "cfg80211tool %s:%d channel 36 0 0 0;"
-        "cfg80211tool %s:%d hide_ssid 0;"
-        "cfg80211tool %s:%d wds 1;"
-        "cfg80211tool %s:%d backhaul 0;"
-        "cfg80211tool %s:%d en_6g_sec_comp 1;"
-        "cfg80211tool %s:%d uapsd 1;"
-        "cfg80211tool %s:%d stafwd 0;"
-        "cfg80211tool %s:%d ssid sta_intf_qca;"
-        "cfg80211tool %s:%d rrm 1;"
-        "cfg80211tool %s:%d rrm_capie 1;"
-        "cfg80211tool %s:%d athnewind 1;"
-        "cfg80211tool %s:%d mscs 0;"
-        "cfg80211tool %s:%d scs 1;"
-        "cfg80211tool %s:%d dscp_action_policy 0;"
-        "cfg80211tool %s:%d mlo_link_rej 1;", BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink,
-        link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link,
-        BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link,
-        BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link,
-        BHLink->BHActiveLink, link);
-    EXTSVC_LOGI("Executing %s",cmd);
-    system(cmd);
+    char *bsta_radio;
+    char *rest;
+
+    bsta_radio = strtok_r(bsta_radios, " ", &rest);
+    while (bsta_radio != NULL) {
+        sscanf(bsta_radio, "wifi%d", &link);
+        EXTSVC_LOGI("Creating bSTA link on radio %s link %d", bsta_radio, link);
+        snprintf(file_path, sizeof(file_path), "/sys/class/net/%s/address", bsta_radio);
+        fp = fopen(file_path, "r");
+        fgets(basemac, sizeof(basemac), fp);
+        if (strlen(basemac) == 0) {
+            EXTSVC_LOGE("Error reading base MAC address");
+            fclose(fp);
+            return -1;
+        }
+        fclose(fp);
+        basemac[strcspn(basemac, "\n")] = '\0';
+        memset(buffer, 0, sizeof(buffer));
+        snprintf(cmd, sizeof(cmd), "wifi_api get_unique_mac %s | grep output | cut -d\" \" -f 3", basemac);
+        ret = _syscmd(cmd, buffer, sizeof(buffer));
+        if(ret != 0 || strlen(buffer) == 0) {
+            EXTSVC_LOGE("Error generating random mac address");
+            return -1;
+        }
+        strlcpy(random_mac_link, buffer, sizeof(random_mac_link));
+        random_mac_link[strcspn(random_mac_link, "\n")] = '\0';
+
+        snprintf(cmd, sizeof(cmd), "iw dev %s interface addlink link_id %d addr %s;"
+            "cfg80211tool %s:%d hide_ssid 0;"
+            "cfg80211tool %s:%d wds 1;"
+            "cfg80211tool %s:%d backhaul 0;"
+            "cfg80211tool %s:%d en_6g_sec_comp 1;"
+            "cfg80211tool %s:%d uapsd 1;"
+            "cfg80211tool %s:%d stafwd 0;"
+            "cfg80211tool %s:%d ssid sta_intf_qca;"
+            "cfg80211tool %s:%d rrm 1;"
+            "cfg80211tool %s:%d rrm_capie 1;"
+            "cfg80211tool %s:%d athnewind 1;"
+            "cfg80211tool %s:%d mscs 0;"
+            "cfg80211tool %s:%d scs 1;"
+            "cfg80211tool %s:%d dscp_action_policy 0;"
+            "cfg80211tool %s:%d mlo_link_rej 1;", BHLink->BHActiveLink, link, random_mac_link, BHLink->BHActiveLink, link,
+            BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link,
+            BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link,
+            BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link, BHLink->BHActiveLink, link,
+            BHLink->BHActiveLink, link);
+        EXTSVC_LOGI("Executing %s",cmd);
+        system(cmd);
+        bsta_radio = strtok_r(NULL, " ", &rest);
+    }
 
     if (reconnect) {
         snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s -i %s enable_network 0;"
@@ -580,6 +608,13 @@ int  handle_wifi_to_eth_switch(MAPExt_Device_t* pMapExtDev, MAPExt_Event_t* olde
         system(cmd);
     }
     free(oldevent);
+    snprintf(cmd, sizeof(cmd), "ifconfig %s down; ifconfig %s up; hyctl attach %s", pMapExtDev->Conf.PrimaryBridge,
+        pMapExtDev->Conf.PrimaryBridge, pMapExtDev->Conf.PrimaryBridge);
+    system(cmd);
+    if (MAPExt_network_init(pMapExtDev) != 0) {
+        EXTSVC_LOGE("Error Initializing Network.");
+        return -1;
+    }
 
     snprintf(cmd, sizeof(cmd), "syscfg set wireless.onboarding 0; sh -x sbin/rdk_helper.sh switch_onboard &> test_eth");
     system(cmd);
@@ -594,11 +629,6 @@ int  handle_wifi_to_eth_switch(MAPExt_Device_t* pMapExtDev, MAPExt_Event_t* olde
     pMapExtDev->Data.state = STATE_WAIT_FOR_DHCP_LEASE;
     pMapExtDev->Data.DHCP_lease_check_cnt = 0;
     pMapExtDev->Data.BHLinkInfo.GWReachable = false;
-
-    if (MAPExt_network_init(pMapExtDev) != 0) {
-        EXTSVC_LOGE("Error Initializing Network.");
-        return -1;
-    }
 
     sm_queue_push(pMapExtDev, event);
     return 0;
@@ -1308,5 +1338,3 @@ MAPExt_Device_t* MAPServiceInit()
 
     return pMapExtDev;
 }
-
-
