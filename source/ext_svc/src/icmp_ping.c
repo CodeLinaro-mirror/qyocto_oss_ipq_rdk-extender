@@ -177,7 +177,7 @@ bool fill_ethernet_frame (char* ether_frame, unsigned char *dest, unsigned char 
     return true;
 }
 
-bool pingll2(char *srcIP, char *dstIP, char *iface, int vlan, int timeout, int trylim)
+bool pingll2(char *srcIP, char *dstIP, char *iface, int vlan, double timeout, int trylim)
 {
     int i, send_sd, recv_sd, datalen, frame_len;
     struct ip send_iphdr, *recv_iphdr;

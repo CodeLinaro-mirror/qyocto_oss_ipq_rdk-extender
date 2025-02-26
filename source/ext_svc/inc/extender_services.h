@@ -21,9 +21,12 @@
 #define DEFAULT_WIFI_BSTA_ASSOC_RETRY_COUNT 3
 #define DEFAULT_PRIMARY_BRIDGE "brlan0"
 #define DEFAULT_PRIMARY_BRIDGE_MAC_INTF "eth1"
-#define STATE_MACHINE_TIMEOUT 5
-#define DEFAULT_PING_TIMEOUT 1
-#define DEFAULT_PING_RETRY_COUNT 3
+#define DEFAULT_NUM_RADIOS 3
+#define DEFAULT_STATE_MACHINE_TIMEOUT 5
+#define DEFAULT_PING_ETH_TIMEOUT 1
+#define DEFAULT_PING_ETH_RETRY_COUNT 3
+#define DEFAULT_PING_WIFI_TIMEOUT 1
+#define DEFAULT_PING_WIFI_RETRY_COUNT 3
 
 #define MAX_CMD_BUFFER 256
 #define MAX_RES_BUFFER 512
@@ -244,16 +247,20 @@ typedef struct MultiAPExtenderProfile {
 } MAPExt_Profile_t;
 
 typedef struct {
-    int timeout;
-    int retry_limit;
+    double eth_timeout;
+    int eth_retry_limit;
+    double wifi_timeout;
+    int wifi_retry_limit;
 } MAPExt_ping_configs_t;
 
 typedef struct MultiAPExtenderConfigs {
+    int stateMachineTimeout;
     uint8_t DHCPLeaseTimeout;
     uint8_t wifiBStaAssocRetryCount;
     uint32_t primaryVLAN;
     char PrimaryBridge[IFNAMSIZ];
     char PrimaryBridgeMacIntf[IFNAMSIZ];
+    int NumRadios;
     MAPExt_ping_configs_t pingConfig;
 } MAPExt_Service_Configs_t;
 
@@ -312,7 +319,7 @@ typedef struct {
 void sm_queue_push(MAPExt_Device_t* pMapExtDev,MAPExt_Event_t*  event);
 MAPExt_Device_t* MAPServiceInit(void);
 int MAPExt_PushDPPConfig(MAPExt_BackhaulStaDPP_Config_t *NewDPPConfig);
-bool pingll2 (char *srcIP, char *dstIP, char *iface, int vlan, int timeout, int retry);
+bool pingll2 (char *srcIP, char *dstIP, char *iface, int vlan, double timeout, int retry);
 int restart_udhcpc(char* bridge);
 
 #endif /* _EXTENDER_SERVICES_H_ */

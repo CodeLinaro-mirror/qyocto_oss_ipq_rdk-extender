@@ -171,6 +171,15 @@ static int MAPExt_config_init(MAPExt_Device_t* pMapExtDev)
         goto set_default_map_ext_config;
     }
 
+    cJSON *stateMachineTimeout = cJSON_GetObjectItem(configs, "stateMachineTimeout");
+    if (stateMachineTimeout && cJSON_IsNumber(stateMachineTimeout)) {
+        EXTSVC_LOGI("State Machine Timeout is set to: %d seconds.", stateMachineTimeout->valueint);
+        pConf->stateMachineTimeout = stateMachineTimeout->valueint;
+    } else {
+        EXTSVC_LOGW("Setting Default value for DHCPLeaseTimeout: %d", DEFAULT_STATE_MACHINE_TIMEOUT);
+        pConf->stateMachineTimeout = DEFAULT_STATE_MACHINE_TIMEOUT;
+    }
+
     cJSON *dhcpLeaseTimeOut = cJSON_GetObjectItem(configs, "DHCPLeaseTimeout");
     if (dhcpLeaseTimeOut && cJSON_IsNumber(dhcpLeaseTimeOut)) {
         EXTSVC_LOGI("DHCPLeaseTimeout is set to: %d seconds.", dhcpLeaseTimeOut->valueint);
@@ -207,7 +216,7 @@ static int MAPExt_config_init(MAPExt_Device_t* pMapExtDev)
         strlcpy(pConf->PrimaryBridgeMacIntf, DEFAULT_PRIMARY_BRIDGE_MAC_INTF, sizeof(pConf->PrimaryBridgeMacIntf));
     }
 
-    cJSON *primaryVLAN = cJSON_GetObjectItem(root, "PrimaryVLAN");
+    cJSON *primaryVLAN = cJSON_GetObjectItem(configs, "PrimaryVLAN");
     if (primaryVLAN && cJSON_IsNumber(primaryVLAN)) {
         EXTSVC_LOGI("primaryVLAN is set to: %d ", primaryVLAN->valueint);
         pConf->primaryVLAN = primaryVLAN->valueint;
@@ -216,29 +225,59 @@ static int MAPExt_config_init(MAPExt_Device_t* pMapExtDev)
         pConf->primaryVLAN = DEFAULT_PRIMARY_VLAN;
     }
 
+    cJSON *numRadios = cJSON_GetObjectItem(configs, "NumRadios");
+    if (numRadios && cJSON_IsNumber(numRadios)) {
+        EXTSVC_LOGI("NumRadios is set to: %d", numRadios->valueint);
+        pConf->NumRadios = numRadios->valueint;
+    } else {
+        EXTSVC_LOGW("Setting Default value for NumRadios: %d", DEFAULT_NUM_RADIOS);
+        pConf->NumRadios = DEFAULT_NUM_RADIOS;
+    }
+
     cJSON *ping_config = cJSON_GetObjectItem(configs, "ping_config");
     if (ping_config && cJSON_IsObject(ping_config)) {
-        cJSON *timeout = cJSON_GetObjectItem(ping_config, "timeout");
-        if (timeout && cJSON_IsNumber(timeout)) {
-            EXTSVC_LOGI("ping_config.timeout is set to: %d seconds.", timeout->valueint);
-            pConf->pingConfig.timeout = timeout->valueint;
+        cJSON *eth_timeout = cJSON_GetObjectItem(ping_config, "eth_timeout");
+        if (eth_timeout && cJSON_IsNumber(eth_timeout)) {
+            EXTSVC_LOGI("ping_config.eth_timeout is set to: %d seconds.", eth_timeout->valueint);
+            pConf->pingConfig.eth_timeout = eth_timeout->valueint;
         } else {
-            EXTSVC_LOGW("Setting Default value for ping_config.timeout: %d", DEFAULT_PING_TIMEOUT);
-            pConf->pingConfig.timeout = DEFAULT_PING_TIMEOUT;
+            EXTSVC_LOGW("Setting Default value for ping_config.eth_timeout: %d", DEFAULT_PING_ETH_TIMEOUT);
+            pConf->pingConfig.eth_timeout = DEFAULT_PING_ETH_TIMEOUT;
         }
 
-        cJSON *retry_limit = cJSON_GetObjectItem(ping_config, "retry_limit");
-        if (retry_limit && cJSON_IsNumber(retry_limit)) {
-            EXTSVC_LOGI("ping_config.retry_limit is set to: %d times.", retry_limit->valueint);
-            pConf->pingConfig.retry_limit = retry_limit->valueint;
+        cJSON *eth_retry_limit = cJSON_GetObjectItem(ping_config, "eth_retry_count");
+        if (eth_retry_limit && cJSON_IsNumber(eth_retry_limit)) {
+            EXTSVC_LOGI("ping_config.eth_retry_limit is set to: %d times.", eth_retry_limit->valueint);
+            pConf->pingConfig.eth_retry_limit = eth_retry_limit->valueint;
         } else {
-            EXTSVC_LOGW("Setting Default value for ping_config.retry_limit: %d", DEFAULT_PING_RETRY_COUNT);
-            pConf->pingConfig.retry_limit = DEFAULT_PING_RETRY_COUNT;
+            EXTSVC_LOGW("Setting Default value for ping_config.eth_retry_limit: %d", DEFAULT_PING_ETH_RETRY_COUNT);
+            pConf->pingConfig.eth_retry_limit = DEFAULT_PING_ETH_RETRY_COUNT;
         }
+
+        cJSON *wifi_timeout = cJSON_GetObjectItem(ping_config, "wifi_timeout");
+        if (wifi_timeout && cJSON_IsNumber(wifi_timeout)) {
+            EXTSVC_LOGI("ping_config.wifi_timeout is set to: %d seconds.", wifi_timeout->valueint);
+            pConf->pingConfig.wifi_timeout = wifi_timeout->valueint;
+        } else {
+            EXTSVC_LOGW("Setting Default value for ping_config.wifi_timeout: %d", DEFAULT_PING_WIFI_TIMEOUT);
+            pConf->pingConfig.wifi_timeout = DEFAULT_PING_WIFI_TIMEOUT;
+        }
+
+        cJSON *wifi_retry_limit = cJSON_GetObjectItem(ping_config, "wifi_retry_count");
+        if (wifi_retry_limit && cJSON_IsNumber(wifi_retry_limit)) {
+            EXTSVC_LOGI("ping_config.wifi_retry_limit is set to: %d times.", wifi_retry_limit->valueint);
+            pConf->pingConfig.wifi_retry_limit = wifi_retry_limit->valueint;
+        } else {
+            EXTSVC_LOGW("Setting Default value for ping_config.wifi_retry_limit: %d", DEFAULT_PING_WIFI_RETRY_COUNT);
+            pConf->pingConfig.wifi_retry_limit = DEFAULT_PING_WIFI_RETRY_COUNT;
+        }
+
     } else {
         EXTSVC_LOGW("Setting Default value for ping_config");
-        pConf->pingConfig.timeout = DEFAULT_PING_TIMEOUT;
-        pConf->pingConfig.retry_limit = DEFAULT_PING_RETRY_COUNT;
+        pConf->pingConfig.eth_timeout = DEFAULT_PING_ETH_TIMEOUT;
+        pConf->pingConfig.eth_retry_limit = DEFAULT_PING_ETH_RETRY_COUNT;
+        pConf->pingConfig.wifi_timeout = DEFAULT_PING_WIFI_TIMEOUT;
+        pConf->pingConfig.wifi_retry_limit = DEFAULT_PING_WIFI_RETRY_COUNT;
     }
 
     free(json_buf);
@@ -247,12 +286,17 @@ static int MAPExt_config_init(MAPExt_Device_t* pMapExtDev)
 
 set_default_map_ext_config:
     EXTSVC_LOGI("Using default values for MAP Extender configuration parameters.");
+    pConf->stateMachineTimeout = DEFAULT_STATE_MACHINE_TIMEOUT;
     pConf->DHCPLeaseTimeout = DEFAULT_DHCP_LEASE_TIMEOUT;
     pConf->wifiBStaAssocRetryCount = DEFAULT_WIFI_BSTA_ASSOC_RETRY_COUNT;
     strlcpy(pConf->PrimaryBridge, DEFAULT_PRIMARY_BRIDGE, sizeof(pConf->PrimaryBridge));
     strlcpy(pConf->PrimaryBridgeMacIntf, DEFAULT_PRIMARY_BRIDGE_MAC_INTF, sizeof(pConf->PrimaryBridgeMacIntf));
-    pConf->pingConfig.timeout = DEFAULT_PING_TIMEOUT;
-    pConf->pingConfig.retry_limit = DEFAULT_PING_RETRY_COUNT;
+    pConf->primaryVLAN = DEFAULT_PRIMARY_VLAN;
+    pConf->NumRadios = DEFAULT_NUM_RADIOS;
+    pConf->pingConfig.eth_timeout = DEFAULT_PING_ETH_TIMEOUT;
+    pConf->pingConfig.eth_retry_limit = DEFAULT_PING_ETH_RETRY_COUNT;
+    pConf->pingConfig.wifi_timeout = DEFAULT_PING_WIFI_TIMEOUT;
+    pConf->pingConfig.wifi_retry_limit = DEFAULT_PING_WIFI_RETRY_COUNT;
 
     return 0;
 }
@@ -373,6 +417,23 @@ void handle_eth_bh_start_ping_success(MAPExt_Device_t* pMapExtDev, MAPExt_Event_
    MAPExt_platform_PING_ETH_BH_SUCCESS(pMapExtDev);
 }
 
+static int getHwLinkId(int radio_idx)
+{
+    int ret = -1;
+    FILE* fp;
+    char buf[MAX_CMD_BUFFER];
+
+    snprintf(buf, sizeof(buf),"/sys/class/net/wifi%d/hw_link_id", radio_idx);
+    fp = fopen(buf,"r");
+    if (fp==NULL) {
+        EXTSVC_LOGE("Error opening file %s", buf);
+        return -1;
+    }
+    fscanf(fp,"%d",&ret);
+    fclose(fp);
+    return ret;
+}
+
 int create_mld_bsta(MAPExt_Device_t* pMapExtDev, bool reconnect)
 {
     char basemac[32] = {0};
@@ -387,6 +448,8 @@ int create_mld_bsta(MAPExt_Device_t* pMapExtDev, bool reconnect)
     int link = -1;
     FILE* fp;
     char bsta_radios[128] = {0};
+    char *bsta_radio;
+    char *rest;
 
     ret = _syscmd("syscfg get extender.bsta_links", bsta_radios, sizeof(bsta_radios));
     if (ret != 0 || (strlen(bsta_radios) < strlen("wifiX"))) {
@@ -425,12 +488,10 @@ int create_mld_bsta(MAPExt_Device_t* pMapExtDev, bool reconnect)
     EXTSVC_LOGI("Executing %s",cmd);
     system(cmd);
 
-    char *bsta_radio;
-    char *rest;
-
     bsta_radio = strtok_r(bsta_radios, " ", &rest);
     while (bsta_radio != NULL) {
         sscanf(bsta_radio, "wifi%d", &link);
+        link = getHwLinkId(link);
         EXTSVC_LOGI("Creating bSTA link on radio %s link %d", bsta_radio, link);
         snprintf(file_path, sizeof(file_path), "/sys/class/net/%s/address", bsta_radio);
         fp = fopen(file_path, "r");
@@ -804,17 +865,19 @@ void handle_timeout_wifi_bsta_check(MAPExt_Device_t* pMapExtDev)
                 strlcpy(ping_ele->ifname, BHLink->BHActiveLink, IFNAMSIZ);
                 ping_ele->vlan = profileInfo->primaryVlan;
                 ping_interface++;
+                ping_ele->timeout_sec = pMapExtDev->Conf.pingConfig.wifi_timeout;
+                ping_ele->retry_cnt = pMapExtDev->Conf.pingConfig.wifi_retry_limit;
                 break;
             case 2:
                 strlcpy(ping_ele->ifname, eth_if_itr->ifname, IFNAMSIZ);
                 ping_ele->vlan = -1; // no VLAN tag for eth backhaul
                 eth_if_itr = eth_if_itr->next;
+                ping_ele->timeout_sec = pMapExtDev->Conf.pingConfig.eth_timeout;
+                ping_ele->retry_cnt = pMapExtDev->Conf.pingConfig.eth_retry_limit;
                 break;
             default:
                 break;
         }
-        ping_ele->timeout_sec = pMapExtDev->Conf.pingConfig.timeout;
-        ping_ele->retry_cnt = pMapExtDev->Conf.pingConfig.retry_limit;
         queue_push(pMapExtDev->Data.ping_queue, ping_ele);
     } while (eth_if_itr != NULL);
 
@@ -994,8 +1057,8 @@ void handle_timeout_eth_bh_check(MAPExt_Device_t* pMapExtDev)
         }
         strlcpy(ping_ele->ifname, eth_if_itr->ifname, IFNAMSIZ);
         ping_ele->vlan = -1; // no VLAN tag for eth backhaul
-        ping_ele->timeout_sec = pMapExtDev->Conf.pingConfig.timeout;
-        ping_ele->retry_cnt = pMapExtDev->Conf.pingConfig.retry_limit;
+        ping_ele->timeout_sec = pMapExtDev->Conf.pingConfig.eth_timeout;
+        ping_ele->retry_cnt = pMapExtDev->Conf.pingConfig.eth_retry_limit;
         EXTSVC_LOGD("Adding interface %s to PING queue", eth_if_itr->ifname);
         queue_push(pMapExtDev->Data.ping_queue, ping_ele);
     }
@@ -1045,7 +1108,7 @@ void* MAPExt_Services_State_Handler(void *arg)
     pthread_mutex_lock(&pMapExtDev->Data.event_lock);
     while (pMapExtDev->Data.run_sm) {
         clock_gettime(CLOCK_MONOTONIC, &current_time);
-        wait_time.tv_sec = current_time.tv_sec + STATE_MACHINE_TIMEOUT;
+        wait_time.tv_sec = current_time.tv_sec + pMapExtDev->Conf.stateMachineTimeout;
         wait_time.tv_nsec = 0;
 
         cond_ret = pthread_cond_timedwait(&pMapExtDev->Data.event_cond, &pMapExtDev->Data.event_lock, &wait_time);
@@ -1063,7 +1126,8 @@ void* MAPExt_Services_State_Handler(void *arg)
                 pthread_mutex_lock(&pMapExtDev->Data.event_lock);
             }
         } else if (cond_ret == ETIMEDOUT) {
-            EXTSVC_LOGI("No events for %d seconds. State : %s", STATE_MACHINE_TIMEOUT, mapExtStateToString(pMapExtDev->Data.state));
+            EXTSVC_LOGI("No events for %d seconds. State : %s", pMapExtDev->Conf.stateMachineTimeout,
+                mapExtStateToString(pMapExtDev->Data.state));
             pthread_mutex_unlock(&pMapExtDev->Data.event_lock);
             process_timeout_events(pMapExtDev);
             pthread_mutex_lock(&pMapExtDev->Data.event_lock);
@@ -1775,7 +1839,6 @@ MAPExt_Device_t* MAPServiceInit()
         EXTSVC_LOGE("Error Initializing Ping Thread.");
         return NULL;
     }
-
 
     if (MAPExt_state_machine_init(pMapExtDev) != 0) {
         EXTSVC_LOGE("Error Initializing state machine.");

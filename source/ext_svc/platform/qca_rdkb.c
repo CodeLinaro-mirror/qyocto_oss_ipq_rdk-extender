@@ -154,7 +154,7 @@ static int get_radio_ifname(MAPExt_Device_t* pMapExtDev)
     char radio_band[32];
     char radio_ifname[32];
 
-    for (i=0 ; i < MAX_RADIOS; i++) {
+    for (i=0 ; i < pMapExtDev->Conf.NumRadios; i++) {
         snprintf(radio_path, sizeof(radio_path), "/sys/class/net/wifi%d/supported_bands", i);
         snprintf(radio_ifname, sizeof(radio_ifname), "wifi%d", i);
         if (access(radio_path, F_OK) == 0) {
