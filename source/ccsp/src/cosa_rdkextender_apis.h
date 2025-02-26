@@ -248,4 +248,20 @@ CosaDmlWiFiEpDppSetCfg
         PCOSA_DML_WIFI_EP_X_DPP     pCfg
     );
 
+ANSC_STATUS
+CosaDmlDcGetConnectionStatus
+    (
+        ANSC_HANDLE                 hContext,
+        char*                       pValue,
+        ULONG*                      pulSize
+    );
+
+ANSC_STATUS
+CosaDmlDcGetOnboardingStatus
+    (
+        ANSC_HANDLE                 hContext,
+        char*                       pValue,
+        ULONG*                      pulSize
+    );
+
 #endif

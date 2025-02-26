@@ -88,6 +88,10 @@ COSA_Init
 
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "DeviceInfo_GetParamStringValue",  DeviceInfo_GetParamStringValue);
 
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "X_IPQ_Extender_GetParamStringValue",  X_IPQ_Extender_GetParamStringValue);
+
+    pPlugInfo->RegisterFunction(pPlugInfo->hContext, "X_IPQ_Extender_GetParamIntValue",  X_IPQ_Extender_GetParamIntValue);
+
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "X_CISCO_COM_DeviceControl_GetParamStringValue",  X_CISCO_COM_DeviceControl_GetParamStringValue);
 
     pPlugInfo->RegisterFunction(pPlugInfo->hContext, "X_CISCO_COM_DeviceControl_SetParamStringValue",  X_CISCO_COM_DeviceControl_SetParamStringValue);
