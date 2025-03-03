@@ -354,14 +354,12 @@ int create_mld_bsta(MAPExt_Device_t* pMapExtDev, bool reconnect)
     char bsta_radios[128] = {0};
 
     ret = _syscmd("syscfg get extender.bsta_links", bsta_radios, sizeof(bsta_radios));
-    if (ret != 0 || strlen(bsta_radios) == 0) {
+    if (ret != 0 || (strlen(bsta_radios) < strlen("wifiX"))) {
         EXTSVC_LOGE("Error getting bsta links. Using 5Ghz");
         strlcpy(bsta_radios, pMapExtDev->platformPriv.radio_5g_ifname, sizeof(bsta_radios));
     }
     bsta_radios[strcspn(bsta_radios, "\n")] ='\0';
-
     fp = fopen("/sys/class/net/wifi0/address", "r");
-
     fgets(basemac, sizeof(basemac), fp);
     if (strlen(basemac) == 0) {
         EXTSVC_LOGE("Error reading base MAC address");
@@ -776,6 +774,10 @@ int handle_wifi_bsta_start(MAPExt_Device_t *arg)
     } else {
         EXTSVC_LOGD("%s added to %s", BstaLink->bStaIface, pConf->PrimaryBridge);
     }
+
+    snprintf(cmd, sizeof(cmd), "ifconfig %s down; ifconfig %s up; hyctl attach %s", pMapExtDev->Conf.PrimaryBridge,
+        pMapExtDev->Conf.PrimaryBridge, pMapExtDev->Conf.PrimaryBridge);
+    system(cmd);
 
     if (restart_udhcpc(pConf->PrimaryBridge) != 0) {
         EXTSVC_LOGE("Error restarting udhcpc service on %s", (pConf->PrimaryBridge));
