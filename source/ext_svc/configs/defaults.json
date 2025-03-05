@@ -4,6 +4,7 @@
         "wifiBStaAssocRetryCount" : 3,
         "PrimaryBridge" : "brlan0",
         "PrimaryBridgeMac" : "eth1",
+        "PrimaryVLAN" : 10,
         "ping_config" : {
             "timeout" : 1,
             "retry_count" : 3

@@ -43,7 +43,7 @@
 #include "cosa_apis.h"
 #include "ccsp_base_api.h"
 
-#define COSA_DML_REFERENCE_PARAM_LENGTH 64
+#define COSA_DML_REFERENCE_PARAM_LENGTH 256
 #define COSA_DML_WIFI_EP_PROFILE_MAX 1
 #define SAE_PASSPHRASE_MAX_LENGTH 64
 
@@ -153,7 +153,8 @@ _COSA_DML_WIFI_EP_X_DPP
 {
     BOOLEAN                                 bEnabled;
     BOOLEAN                                 bEnabledChirp;
-    UCHAR                                   output_uri[COSA_DML_REFERENCE_PARAM_LENGTH];
+    BOOLEAN                                 isDPPConfigChanged;
+    UCHAR                                   output_uri[256];
 }_struct_pack_;
 
 typedef  struct _COSA_DML_WIFI_EP_X_DPP COSA_DML_WIFI_EP_X_DPP, *PCOSA_DML_WIFI_EP_X_DPP;

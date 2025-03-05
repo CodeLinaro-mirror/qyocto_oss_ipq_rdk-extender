@@ -18,6 +18,7 @@
 int RADIO_VAPS_2G[] = {0,2,4,6,8,10,12,14,24,26,28,30,32,34,36,38,48};
 int RADIO_VAPS_5G[] = {1,3,5,7,9,11,13,15,25,27,29,31,33,35,37,39,49};
 int RADIO_VAPS_6G[] = {16,17,18,19,20,21,22,23,40,41,42,43,44,45,46,47,50};
+extern MAPExt_Device_t MAPExt_Dev;
 
 /* Will be used once we bring in the cloning functionality to this file
 static int get_qca_radio_idx_from_rdk_vap_idx(MAPExt_Device_t* pMapExtDev, int vap_idx)
@@ -124,6 +125,27 @@ int8_t MAPExt_platformSetRadioDefaults(MAPExt_Device_t* pMapExtDev)
     return 0;
 }
 
+int PlatformGetMultiApDPPKeys(char *DPPBootStrappingURI)
+{
+    //temporarily read from system DB, till we get the actual flash raw partition offset
+    //SW integrator need to update this api accordingly
+    char buf[256] = {0};
+    int ret = -1;
+
+    MAPExt_Device_t* pMapExtDev = &MAPExt_Dev;
+    MAPExt_BackhaulLinkData_t *BHLink = (MAPExt_BackhaulLinkData_t *)&pMapExtDev->Data.BHLinkInfo;
+    MAPExt_BackhaulStaData_t *BstaLink = (MAPExt_BackhaulStaData_t *)&BHLink->BstaLink;
+    MAPExt_BackhaulStaDPP_Config_t *DPPConfig = (MAPExt_BackhaulStaDPP_Config_t *)&BstaLink->DPPConfig;
+
+    ret = _syscmd("syscfg get extender.DPPBootStrappingPvtKey", buf, sizeof(buf));
+    if((ret != 0) || (strlen(buf) == 0)) {
+        PLT_LOGE("%s failed \n", __func__);
+        return ret;
+    }
+    strlcpy(DPPBootStrappingURI, buf, sizeof(DPPConfig->DPPBootStrappingURI));
+    return 0;
+}
+
 static int get_radio_ifname(MAPExt_Device_t* pMapExtDev)
 {
     int i;
@@ -164,19 +186,27 @@ static int get_radio_ifname(MAPExt_Device_t* pMapExtDev)
     return 0;
 }
 
-static void qca_mapAgentRestart()
+void qca_mapAgentRestart()
 {
-    if ( system("systemctl restart qca-wsplcd ") != 0 ) {
-        PLT_LOGE("ERROR restarting qca-wsplcd");
-    } else {
-        PLT_LOGI("qca-wsplcd restarted");
-    }
+   MAPExt_Device_t* pMapExtDev = &MAPExt_Dev;
 
-    if (system("systemctl restart qca-ezmesh ") != 0) {
-        PLT_LOGE("ERROR restarting qca-ezmesh");
-    } else {
-        PLT_LOGI("qca-ezmesh restarted");
-    }
+   if (pMapExtDev->Data.state == STATE_PING_WIFI_BH_SUCCESS ||
+           pMapExtDev->Data.state == STATE_PING_ETH_BH_SUCCESS) {
+       if ( system("systemctl restart qca-wsplcd ") != 0 ) {
+           PLT_LOGE("ERROR restarting qca-wsplcd");
+       } else {
+           PLT_LOGI("qca-wsplcd restarted");
+       }
+
+       if (system("systemctl restart qca-ezmesh ") != 0) {
+           PLT_LOGE("ERROR restarting qca-ezmesh");
+       } else {
+           PLT_LOGI("qca-ezmesh restarted");
+       }
+   } else {
+           PLT_LOGI("Backhaul is not reachable, so do not restart ezmesh");
+   }
+   return ;
 }
 
 void *MultiAP_Controller_pipe_event(void *fd)

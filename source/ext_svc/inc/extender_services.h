@@ -16,6 +16,7 @@
 #include "queue.h"
 
 #define DEFAULT_DHCP_LEASE_TIMEOUT 5
+#define DEFAULT_PRIMARY_VLAN 10
 #define MAX_DHCP_LEASE_CHECK_CNT 5
 #define DEFAULT_WIFI_BSTA_ASSOC_RETRY_COUNT 3
 #define DEFAULT_PRIMARY_BRIDGE "brlan0"
@@ -67,7 +68,8 @@ typedef enum {
 #define WPA_EVENT_TERMINATING "CTRL-EVENT-TERMINATING "
 #define WPA_EVENT_CONNECTED "CTRL-EVENT-CONNECTED - Connection to %s completed [id=%d id_str=]"
 #define WPA_EVENT_DISCONNECTED "CTRL-EVENT-DISCONNECTED bssid=%s reason=%d locally_generated=1"
-#define WPA_EVENT_NETWORK_REMOVED "CTRL-EVENT-NETWORK-REMOVED "
+#define WPA_EVENT_NETWORK_REMOVED "CTRL-EVENT-NETWORK-REMOVED"
+#define WPA_EVENT_NETWORK_NOT_FOUND "CTRL-EVENT-NETWORK-NOT-FOUND"
 #define WPA_EVENT_BSS_REMOVED "CTRL-EVENT-BSS-REMOVED %d %s"
 #define WPA_EVENT_BSS_ADDED "CTRL-EVENT-BSS-ADDED "
 #define WPA_ASSOCIATING "Trying to associate with %s (SSID='%s' freq=%d  MHz)"
@@ -118,6 +120,9 @@ typedef enum {
 #define DPP_EVENT_PB_STATUS "DPP-PB-STATUS "
 #define DPP_EVENT_PB_RESULT "DPP-PB-RESULT "
 #define DPP_EVENT_RELAY_NEEDS_CONTROLLER "DPP-RELAY-NEEDS-CONTROLLER "
+#define DPP_EVENT_DISC_CONF "DPP-DISC-CONF "
+#define DPP_EVENT_GAS_QUERY_START "GAS-QUERY-START "
+#define DPP_EVENT_GAS_QUERY_DONE "GAS-QUERY-DONE "
 
 typedef enum {
     WPA_EVENT_ASSOC_REJECT_e,
@@ -131,6 +136,7 @@ typedef enum {
     WPA_EVENT_DISCONNECTED_e,
     WPA_EVENT_NETWORK_REMOVED_e,
     WPA_EVENT_BSS_REMOVED_e,
+    WPA_EVENT_NETWORK_NOT_FOUND_e,
     DPP_EVENT_AUTH_SUCCESS_e,
     DPP_EVENT_AUTH_INIT_FAILED_e,
     DPP_EVENT_NOT_COMPATIBLE_e,
@@ -172,6 +178,9 @@ typedef enum {
     DPP_EVENT_PB_STATUS_e,
     DPP_EVENT_PB_RESULT_e,
     DPP_EVENT_RELAY_NEEDS_CONTROLLER_e,
+    DPP_EVENT_DISC_CONF_e,
+    DPP_EVENT_GAS_QUERY_START_e,
+    DPP_EVENT_GAS_QUERY_DONE_e,
 } BstaEventType_e;
 
 typedef struct MAPExt_BstaEvents {
@@ -205,6 +214,13 @@ typedef struct MultiAPExtenderBackhaul {
     bool Ifstate;
 } MAPExt_BackhaulBSS_t;
 
+typedef struct MultiAPExtenderBackhaulDPPConfig {
+    bool DPPEnable;
+    bool DPPChirpEnable;
+    char DPPBootStrappingPvtKey[256];
+    char DPPBootStrappingURI[256];
+} MAPExt_BackhaulStaDPP_Config_t;
+
 typedef struct MultiApExtenderBStaWpaCtrl {
     char bStaIface[64];
     struct sockaddr_un addr;
@@ -218,6 +234,7 @@ typedef struct MultiApExtenderBStaWpaCtrl {
     uint32_t DisassocReason;
     pthread_cond_t wpa_ctrl_cond;
     pthread_mutex_t wpa_ctrl_mutex;
+    MAPExt_BackhaulStaDPP_Config_t DPPConfig;
 } MAPExt_BackhaulStaData_t;
 
 typedef struct MultiAPExtenderProfile {
@@ -234,6 +251,7 @@ typedef struct {
 typedef struct MultiAPExtenderConfigs {
     uint8_t DHCPLeaseTimeout;
     uint8_t wifiBStaAssocRetryCount;
+    uint32_t primaryVLAN;
     char PrimaryBridge[IFNAMSIZ];
     char PrimaryBridgeMacIntf[IFNAMSIZ];
     MAPExt_ping_configs_t pingConfig;
@@ -293,6 +311,7 @@ typedef struct {
 
 void sm_queue_push(MAPExt_Device_t* pMapExtDev,MAPExt_Event_t*  event);
 MAPExt_Device_t* MAPServiceInit(void);
+int MAPExt_PushDPPConfig(MAPExt_BackhaulStaDPP_Config_t *NewDPPConfig);
 bool pingll2 (char *srcIP, char *dstIP, char *iface, int vlan, int timeout, int retry);
 int restart_udhcpc(char* bridge);
 

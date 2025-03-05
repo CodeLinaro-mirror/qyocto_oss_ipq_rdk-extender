@@ -42,7 +42,7 @@
 #include "safec_lib_common.h"
 #include "map_logger.h"
 #include <ctype.h>
-
+#include "nl80211_utils.h"
 #include "platform_hal.h"
 
 typedef struct wifi_security_pair {
@@ -1208,7 +1208,7 @@ static ANSC_STATUS GetInsNumsByWifiEpProfile(PCOSA_DML_WIFI_EP_PF_CFG pWifiEpPf,
             }
         }
     }
-    CcspTraceError(("%s:%d:FAILED\n",__func__, __LINE__));
+    CCSP_LOGE("%s:%d:FAILED\n",__func__, __LINE__);
     return ANSC_STATUS_FAILURE;
 }
 
@@ -2270,19 +2270,63 @@ X_DPP_SetParamBoolValue
     PCOSA_CONTEXT_LINK_OBJECT       pLinkObj       = (PCOSA_CONTEXT_LINK_OBJECT )hInsContext;
     PCOSA_DML_WIFI_EP               pWifiEp        = (PCOSA_DML_WIFI_EP       )pLinkObj->hContext;
     PCOSA_DML_WIFI_EP_X_DPP         pWifiEpDpp     = (PCOSA_DML_WIFI_EP_X_DPP )&pWifiEp->DPP;
+    char buf[255] = {0};
+    int ret = -1;
 
     if (strcmp(ParamName, "Enable") == 0)
     {
-        pWifiEpDpp->bEnabled = bValue;
-        return TRUE;
+        ret = _syscmd("syscfg get extender.DPPOnboarded", buf, sizeof(buf));
+        if ((ret != 0) || (strlen(buf) == 0)) {
+            CCSP_LOGE("Failed getting extender.DPPOnboarded state");
+            return -1;
+        }
+
+        if (atoi(buf) == 0) { 
+            pWifiEpDpp->bEnabled = bValue;
+            pWifiEpDpp->isDPPConfigChanged = TRUE;
+            CCSP_LOGE("%s:%d:<DPP> Enable:%d changed\n",__func__, __LINE__, pWifiEpDpp->bEnabled);
+            return TRUE;
+        }
+        
+        if (pWifiEpDpp->bEnabled == bValue)
+        {
+            return TRUE;
+        }
     }
 
     if (strcmp(ParamName, "EnableChirp") == 0)
     {
+        if (pWifiEpDpp->bEnabledChirp == bValue)
+        {
+            return TRUE;
+        }
         pWifiEpDpp->bEnabledChirp = bValue;
+        pWifiEpDpp->isDPPConfigChanged = TRUE;
+        CCSP_LOGE("%s:%d:<DPP> ChirpEnable:%d changed\n",__func__, __LINE__, pWifiEpDpp->bEnabledChirp);
         return TRUE;
     }
 
+#if 0
+    if (strcmp(ParamName, "X_DPP-IPQ_ApplySettings") == 0)
+    {
+        if (bValue == TRUE) {
+            CCSP_LOGE("%s:%d:<DPP> X_DPP-IPQ_ApplySettings  \n",__func__, __LINE__);
+            if (pWifiEpDpp->isDPPConfigChanged == TRUE)
+            {
+                CCSP_LOGE("%s:%d:<DPP> X_DPP-IPQ_ApplySettings  \n",__func__, __LINE__);
+                if (X_DPP_Commit(hInsContext) == ANSC_STATUS_SUCCESS )
+                {
+                    CCSP_LOGE("%s:%d:<DPP> X_DPP-IPQ_ApplySettings true\n",__func__, __LINE__);
+                    return TRUE;
+                } else {
+                    CCSP_LOGE("%s:%d:<DPP> X_DPP-IPQ_ApplySettings False\n",__func__, __LINE__);
+                    return FALSE;
+                }
+            }
+        }
+        return TRUE;
+    }
+#endif
     return FALSE;
 }
 
@@ -2316,37 +2360,16 @@ X_DPP_Commit
     )
 {
 
-    PCOSA_DATAMODEL_WIFI            pMyObject     = (PCOSA_DATAMODEL_WIFI     )g_pCosaBEManager->hWifi;
     PCOSA_CONTEXT_LINK_OBJECT       pLinkObj      = (PCOSA_CONTEXT_LINK_OBJECT)hInsContext;
     PCOSA_DML_WIFI_EP               pWifiEp       = (PCOSA_DML_WIFI_EP        )pLinkObj->hContext;
-    PSINGLE_LINK_ENTRY              pSLinkEntry   = (PSINGLE_LINK_ENTRY       )NULL;
-    PCOSA_CONTEXT_LINK_OBJECT       pSSIDLinkObj  = (PCOSA_CONTEXT_LINK_OBJECT)NULL;
-    CHAR                            PathName[64]  = {0};
+    PCOSA_DML_WIFI_EP_X_DPP         pWifiEpDpp     = (PCOSA_DML_WIFI_EP_X_DPP )&pWifiEp->DPP;
     ANSC_STATUS                     returnStatus  = ANSC_STATUS_SUCCESS;
-    errno_t                         rc            = -1;
 
-    pSLinkEntry = AnscQueueGetFirstEntry(&pMyObject->EndPointQueue);
-
-    while ( pSLinkEntry )
-    {
-        pSSIDLinkObj = ACCESS_COSA_CONTEXT_LINK_OBJECT(pSLinkEntry);
-
-        rc = sprintf_s(PathName, sizeof(PathName), "Device.WiFi.SSID.%lu.", pSSIDLinkObj->InstanceNumber);
-        if(rc < EOK)
-        {
-            ERR_CHK(rc);
-        }
-
-        if ( strcmp(pWifiEp->EP.Cfg.SSIDReference, PathName) == 0)
-        {
-            break;
-        }
-
-        pSLinkEntry = AnscQueueGetNextEntry(pSLinkEntry);
-    }
-
-    if ( pSLinkEntry )
-    {
+    if (!pWifiEpDpp->isDPPConfigChanged) {
+        return ANSC_STATUS_SUCCESS;
+    } else {
+        pWifiEpDpp->isDPPConfigChanged = FALSE;
+        CCSP_LOGE("%s:%d:Apply DPP Configs \n",__func__, __LINE__);
         returnStatus = CosaDmlWiFiEpDppSetCfg(NULL, &pWifiEp->DPP);
 
         if (returnStatus != ANSC_STATUS_SUCCESS)

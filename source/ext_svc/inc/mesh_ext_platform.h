@@ -30,4 +30,7 @@ int MAPExt_platform_PING_VIA_WIFI_BH_FAILED(MAPExt_Device_t* pMapExtDev);
 int8_t MAPExt_platformSetRadioDefaults(MAPExt_Device_t* pMapExtDev);
 
 int MAPExt_platform_init(MAPExt_Device_t* pMapExtDev);
+
+int PlatformGetMultiApDPPKeys(char *);
+void qca_mapAgentRestart(void );
 #endif
