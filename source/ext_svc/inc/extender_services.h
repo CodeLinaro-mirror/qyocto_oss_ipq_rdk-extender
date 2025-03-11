@@ -299,6 +299,8 @@ typedef struct {
     char radio_2g_ifname[IFNAMSIZ];
     char radio_5g_ifname[IFNAMSIZ];
     char radio_6g_ifname[IFNAMSIZ];
+    int nl_sock_fd;
+    struct sockaddr_nl nl_sock_addr;
 } MAPExt_platform_priv_t;
 
 typedef struct MultiAPExtender {
@@ -323,3 +325,4 @@ bool pingll2 (char *srcIP, char *dstIP, char *iface, int vlan, double timeout, i
 int restart_udhcpc(char* bridge);
 
 #endif /* _EXTENDER_SERVICES_H_ */
+
