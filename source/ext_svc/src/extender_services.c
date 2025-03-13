@@ -987,6 +987,9 @@ void MAPExt_process_state_event(MAPExt_Device_t* pMapExtDev, eMAPExt_State curre
                 case STATE_PING_WIFI_BH_START:
                     handle_wifi_bsta_ping_success(pMapExtDev, event);
                     break;
+                case STATE_PING_ETH_BH_FAILED:
+                    handle_wifi_to_eth_switch(pMapExtDev, event);
+                    break;
                 default:
             }
             break;
@@ -1079,6 +1082,7 @@ void process_timeout_events(MAPExt_Device_t* pMapExtDev)
             break;
         case STATE_PING_ETH_BH_START:
         case STATE_PING_ETH_BH_SUCCESS:
+        case STATE_PING_ETH_BH_FAILED:
             handle_timeout_eth_bh_check(pMapExtDev);
             break;
         case STATE_PING_WIFI_BH_START:
