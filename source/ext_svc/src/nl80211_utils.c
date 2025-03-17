@@ -428,26 +428,10 @@ int _syscmd(char *cmd, char *retBuf, int retBufSize)
 
 int restart_udhcpc(char* bridge)
 {
-    char udhcpc_pid_path[256];
-    FILE *udhcpc_pid_fd;
-    int curr_pid = -1;
     char cmd[MAX_CMD_BUFFER];
 
-    snprintf(udhcpc_pid_path, sizeof(udhcpc_pid_path), "/var/run/udhcpc-%s.pid", bridge);
-    udhcpc_pid_fd = fopen(udhcpc_pid_path, "r");
-    if (udhcpc_pid_fd == NULL) {
-        EXTSVC_LOGW("Cannot open udhcpc PID file at path %s", udhcpc_pid_path);
-    } else {
-        if (fscanf(udhcpc_pid_fd, "%d", &curr_pid) == 1) {
-            EXTSVC_LOGI("Killing existing udhcpc instance with PID %d", curr_pid);
-            if (kill(curr_pid, SIGTERM) == 0) {
-                EXTSVC_LOGI("Existing udhcpc instance %d on bridge %s is killed", curr_pid, bridge);
-            }
-        }
-        fclose(udhcpc_pid_fd);
-    }
-
-    snprintf(cmd, sizeof(cmd), "ifconfig %s 0; udhcpc -p /var/run/udhcpc-%s.pid -t 0 -i %s -x hostname:RDK-Extender"
+    snprintf(cmd, sizeof(cmd), "killall udhcpc; ifconfig %s 0;"
+        "udhcpc -p /var/run/udhcpc-%s.pid -t 0 -i %s -x hostname:RDK-Extender"
         " -C -R -O 212 -O 121 &", bridge, bridge, bridge);
 
     EXTSVC_LOGI("Executing %s", cmd);

@@ -176,17 +176,17 @@ static int MAPExt_config_init(MAPExt_Device_t* pMapExtDev)
         EXTSVC_LOGI("State Machine Timeout is set to: %d seconds.", stateMachineTimeout->valueint);
         pConf->stateMachineTimeout = stateMachineTimeout->valueint;
     } else {
-        EXTSVC_LOGW("Setting Default value for DHCPLeaseTimeout: %d", DEFAULT_STATE_MACHINE_TIMEOUT);
+        EXTSVC_LOGW("Setting Default value for State Machine Timeout: %d", DEFAULT_STATE_MACHINE_TIMEOUT);
         pConf->stateMachineTimeout = DEFAULT_STATE_MACHINE_TIMEOUT;
     }
 
-    cJSON *dhcpLeaseTimeOut = cJSON_GetObjectItem(configs, "DHCPLeaseTimeout");
-    if (dhcpLeaseTimeOut && cJSON_IsNumber(dhcpLeaseTimeOut)) {
-        EXTSVC_LOGI("DHCPLeaseTimeout is set to: %d seconds.", dhcpLeaseTimeOut->valueint);
-        pConf->DHCPLeaseTimeout = dhcpLeaseTimeOut->valueint;
+    cJSON *dhcpLeaseRetryCnt = cJSON_GetObjectItem(configs, "DHCPLeaseRetryCount");
+    if (dhcpLeaseRetryCnt && cJSON_IsNumber(dhcpLeaseRetryCnt)) {
+        EXTSVC_LOGI("DHCPLeaseRetryCount is set to: %d seconds.", dhcpLeaseRetryCnt->valueint);
+        pConf->DHCPLeaseRetryCount = dhcpLeaseRetryCnt->valueint;
     } else {
-        EXTSVC_LOGW("Setting Default value for DHCPLeaseTimeout: %d", DEFAULT_DHCP_LEASE_TIMEOUT);
-        pConf->DHCPLeaseTimeout = DEFAULT_DHCP_LEASE_TIMEOUT;
+        EXTSVC_LOGW("Setting Default value for DHCPLeaseRetryCount: %d", DEFAULT_DHCP_LEASE_RETRY_COUNT);
+        pConf->DHCPLeaseRetryCount = DEFAULT_DHCP_LEASE_RETRY_COUNT;
     }
 
     cJSON *wifiBStaAssocRetryCount = cJSON_GetObjectItem(configs, "wifiBStaAssocRetryCount");
@@ -287,7 +287,7 @@ static int MAPExt_config_init(MAPExt_Device_t* pMapExtDev)
 set_default_map_ext_config:
     EXTSVC_LOGI("Using default values for MAP Extender configuration parameters.");
     pConf->stateMachineTimeout = DEFAULT_STATE_MACHINE_TIMEOUT;
-    pConf->DHCPLeaseTimeout = DEFAULT_DHCP_LEASE_TIMEOUT;
+    pConf->DHCPLeaseRetryCount = DEFAULT_DHCP_LEASE_RETRY_COUNT;
     pConf->wifiBStaAssocRetryCount = DEFAULT_WIFI_BSTA_ASSOC_RETRY_COUNT;
     strlcpy(pConf->PrimaryBridge, DEFAULT_PRIMARY_BRIDGE, sizeof(pConf->PrimaryBridge));
     strlcpy(pConf->PrimaryBridgeMacIntf, DEFAULT_PRIMARY_BRIDGE_MAC_INTF, sizeof(pConf->PrimaryBridgeMacIntf));
@@ -827,7 +827,7 @@ void handle_timeout_wifi_dhcp_leases(MAPExt_Device_t* pMapExtDev)
     }
 
     // send another event to check for DHCP leases if the count is less than 5
-    if (pMapExtDev->Data.DHCP_lease_check_cnt <= MAX_DHCP_LEASE_CHECK_CNT) {
+    if (pMapExtDev->Data.DHCP_lease_check_cnt < pMapExtDev->Conf.DHCPLeaseRetryCount) {
         EXTSVC_LOGI("Sending Event to check for DHCP Leases again. Retry count: %d", pMapExtDev->Data.DHCP_lease_check_cnt);
         event->type = EVENT_START;
         sm_queue_push(pMapExtDev, event);
@@ -1030,8 +1030,8 @@ void handle_timeout_for_dhcp_leases(MAPExt_Device_t* pMapExtDev)
         return;
     }
 
-    // send another event to check for DHCP leases if the count is less than 5
-    if (pMapExtDev->Data.DHCP_lease_check_cnt <= MAX_DHCP_LEASE_CHECK_CNT) {
+    // send another event to check for DHCP leases if the count is less than DHCPLeaseRetryCount
+    if (pMapExtDev->Data.DHCP_lease_check_cnt < pMapExtDev->Conf.DHCPLeaseRetryCount) {
         EXTSVC_LOGI("Sending Event to check for DHCP Leases again. Retry count: %d", pMapExtDev->Data.DHCP_lease_check_cnt);
         event->type = EVENT_START;
         sm_queue_push(pMapExtDev, event);

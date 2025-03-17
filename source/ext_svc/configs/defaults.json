@@ -1,8 +1,7 @@
 {
     "MAP_Ext_Configs" : {
         "stateMachineTimeout" : 5,
-        "DHCPLeaseTimeOut" : 3,
-        "wifiBStaAssocRetryCount" : 3,
+        "DHCPLeaseRetryCount" : 3,
         "PrimaryBridge" : "brlan0",
         "PrimaryBridgeMac" : "eth1",
         "PrimaryVLAN" : 10,

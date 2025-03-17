@@ -15,9 +15,8 @@
 #include <sys/un.h>
 #include "queue.h"
 
-#define DEFAULT_DHCP_LEASE_TIMEOUT 5
+#define DEFAULT_DHCP_LEASE_RETRY_COUNT 3
 #define DEFAULT_PRIMARY_VLAN 10
-#define MAX_DHCP_LEASE_CHECK_CNT 5
 #define DEFAULT_WIFI_BSTA_ASSOC_RETRY_COUNT 3
 #define DEFAULT_PRIMARY_BRIDGE "brlan0"
 #define DEFAULT_PRIMARY_BRIDGE_MAC_INTF "eth1"
@@ -255,7 +254,7 @@ typedef struct {
 
 typedef struct MultiAPExtenderConfigs {
     int stateMachineTimeout;
-    uint8_t DHCPLeaseTimeout;
+    uint8_t DHCPLeaseRetryCount;
     uint8_t wifiBStaAssocRetryCount;
     uint32_t primaryVLAN;
     char PrimaryBridge[IFNAMSIZ];
