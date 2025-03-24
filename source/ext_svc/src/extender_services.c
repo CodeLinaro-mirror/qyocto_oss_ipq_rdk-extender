@@ -1652,40 +1652,45 @@ int handle_dpp_enable(bool enable)
                     snprintf(cmd, sizeof(cmd), "wpa_cli -g /var/run/wpa_supplicantglobal interface_add %s %s nl80211 /var/run/wpa_supplicant-%s brlan0; sleep 1;",
                             BHLink->BHActiveLink, wpa_supplicant_conf, BHLink->BHActiveLink);
                     system(cmd);
-                    snprintf(cmd, sizeof(cmd), "wpa_cli -i %s -p /var/run/wpa_supplicant-%s -a /usr/ccsp/ccsp-extender/dpp-supplicant-action.sh -B &",
-                            BHLink->BHActiveLink, BHLink->BHActiveLink);
-                    system(cmd);
-                    if (PlatformGetMultiApDPPKeys(DPPConfig->DPPBootStrappingPvtKey)) {
-                        EXTSVC_LOGE("Failed reading DPP Key ");
-                        return -1;
-                    }
-                    EXTSVC_LOGI("DPPBootStrappingPvtKey:%s ", DPPConfig->DPPBootStrappingPvtKey);
-                    snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s dpp_bootstrap_gen type=qrcode key=%s", BHLink->BHActiveLink, 
-                            DPPConfig->DPPBootStrappingPvtKey);
-                    system(cmd);
-                    
-                    snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s dpp_bootstrap_get_uri 1 | grep DPP", BHLink->BHActiveLink);
-                    ret = _syscmd(cmd, buf, sizeof(buf));
-                    if ((ret != 0) || (strlen(buf) == 0)) {
-                        EXTSVC_LOGE("Failed getting DPPURI");
-                        return -1;
-                    }
-
-                    if (buf[strlen(buf)-1] == '\n') {
-                        buf[strlen(buf)] = '\0';
-                    }
-                    strlcpy(DPPConfig->DPPBootStrappingURI, buf, strlen(buf));
-                    EXTSVC_LOGI("DPPBootStrappingURI:%s ", DPPConfig->DPPBootStrappingURI);
-                    snprintf(cmd, sizeof(cmd), "syscfg set extender.DPPBootStrappingURI '%s'", DPPConfig->DPPBootStrappingURI);
-                    system(cmd);
-                    snprintf(cmd, sizeof(cmd), "syscfg commit");
-                    system(cmd);
-					dpp_chirp_enable(1, BHLink->BHActiveLink);
                 } else if (!enable) {
                     EXTSVC_LOGI("disable DPP configs");
                     handle_dpp_configs(enable, BHLink->BHActiveLink);
                 }
+            } else {
+                if (create_mld_bsta(pMapExtDev, false) != 0) {
+                    EXTSVC_LOGE("Error creating MLD Backhaul STA");
+                }
             }
+            snprintf(cmd, sizeof(cmd), "wpa_cli -i %s -p /var/run/wpa_supplicant-%s -a /usr/ccsp/ccsp-extender/dpp-supplicant-action.sh -B &",
+                    BHLink->BHActiveLink, BHLink->BHActiveLink);
+            system(cmd);
+            if (PlatformGetMultiApDPPKeys(DPPConfig->DPPBootStrappingPvtKey)) {
+                EXTSVC_LOGE("Failed reading DPP Key ");
+                return -1;
+            }
+            EXTSVC_LOGI("DPPBootStrappingPvtKey:%s ", DPPConfig->DPPBootStrappingPvtKey);
+            snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s dpp_bootstrap_gen type=qrcode key=%s", BHLink->BHActiveLink, 
+                    DPPConfig->DPPBootStrappingPvtKey);
+            system(cmd);
+
+            snprintf(cmd, sizeof(cmd), "wpa_cli -p /var/run/wpa_supplicant-%s dpp_bootstrap_get_uri 1 | grep DPP", BHLink->BHActiveLink);
+            ret = _syscmd(cmd, buf, sizeof(buf));
+            if ((ret != 0) || (strlen(buf) == 0)) {
+                EXTSVC_LOGE("Failed getting DPPURI");
+                return -1;
+            }
+
+            if (buf[strlen(buf)-1] == '\n') {
+                buf[strlen(buf)] = '\0';
+            }
+            strlcpy(DPPConfig->DPPBootStrappingURI, buf, strlen(buf));
+            EXTSVC_LOGI("DPPBootStrappingURI:%s ", DPPConfig->DPPBootStrappingURI);
+            snprintf(cmd, sizeof(cmd), "syscfg set extender.DPPBootStrappingURI '%s'", DPPConfig->DPPBootStrappingURI);
+            system(cmd);
+            snprintf(cmd, sizeof(cmd), "syscfg commit");
+            system(cmd);
+            dpp_chirp_enable(1, BHLink->BHActiveLink);
+
             EXTSVC_LOGI("signal to wpa_ctrl thread Bsta:%s ", BHLink->BHActiveLink);
             pthread_mutex_lock(&BstaLink->wpa_ctrl_mutex);
             pthread_cond_signal(&BstaLink->wpa_ctrl_cond);
