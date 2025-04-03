@@ -51,6 +51,7 @@
 #include "nl80211_utils.h"
 #include "map_logger.h"
 #include "safec_lib_common.h"
+#include "extender_services.h"
 
 #define FR_NONE 1
 #define MAX_BUF_SIZE 64
@@ -334,8 +335,7 @@ CosaDmlWiFiEpGetXDpp
         PCOSA_DML_WIFI_EP_X_DPP     pXDpp
     )
 {
-
-    ANSC_STATUS                     returnStatus   = ANSC_STATUS_SUCCESS;
+    char buf[4] = {0};
 
     UNREFERENCED_PARAMETER(hContext);
 
@@ -344,16 +344,34 @@ CosaDmlWiFiEpGetXDpp
         return ANSC_STATUS_FAILURE;
     }
 
-    if (FALSE)
-    {
-        return returnStatus;
+    if (0 == syscfg_get(NULL, "extender.DPPOnboardingEnable", buf, sizeof(buf))) {
+        pXDpp->bEnabled              = atoi(buf);
+        CCSP_LOGE("%s:%d:<DPP> DPPOnboardingEnable:%d \n",__func__, __LINE__, pXDpp->bEnabled);
     }
-    else
-    {
-        pXDpp->bEnabled              = TRUE;
-        pXDpp->bEnabledChirp         = FALSE;
-        return ANSC_STATUS_SUCCESS;
+    else {
+        CCSP_LOGE("%s:%d:<DPP> DPPOnboardingEnable:%d failed\n",__func__, __LINE__, pXDpp->bEnabled);
+        return ANSC_STATUS_FAILURE;
     }
+
+    if (0 == syscfg_get(NULL, "extender.DPPChirpEnable", buf, sizeof(buf))) {
+        pXDpp->bEnabledChirp         = atoi(buf);
+        CCSP_LOGE("%s:%d:<DPP> DPPChirpEnable :%d \n",__func__, __LINE__, pXDpp->bEnabledChirp);
+    }
+    else {
+        CCSP_LOGE("%s:%d:<DPP> DPPChirpEnable :%d failed \n",__func__, __LINE__, pXDpp->bEnabledChirp);
+        return ANSC_STATUS_FAILURE;
+    }
+
+    if (0 == syscfg_get(NULL, "extender.DPPBootStrappingURI", buf, sizeof(buf))) {
+        strcpy_s(pXDpp->output_uri, sizeof(pXDpp->output_uri) , buf);
+        CCSP_LOGE("%s:%d:<DPP> DPPBootStrappingURI :%s \n",__func__, __LINE__, pXDpp->output_uri);
+    }
+    else {
+        CCSP_LOGE("%s:%d:<DPP> DPPBootStrappingURI :%s failed \n",__func__, __LINE__, pXDpp->output_uri);
+        return ANSC_STATUS_FAILURE;
+    }
+
+    return ANSC_STATUS_SUCCESS;
 }
 
 ANSC_STATUS
@@ -386,19 +404,53 @@ CosaDmlWiFiEpDppSetCfg
         PCOSA_DML_WIFI_EP_X_DPP     pCfg
     )
 {
+    (void )hContext;
+    PCOSA_DML_WIFI_EP_X_DPP         pWifiEpDpp     = (PCOSA_DML_WIFI_EP_X_DPP )pCfg;
+    MAPExt_BackhaulStaDPP_Config_t *DPPConfig = NULL;
+
+	//CCSP_LOGE("%s:%d", __func__, __LINE__);
+    DPPConfig = (MAPExt_BackhaulStaDPP_Config_t *)malloc(sizeof(MAPExt_BackhaulStaDPP_Config_t));
+    if (DPPConfig) {
+        DPPConfig->DPPChirpEnable = pWifiEpDpp->bEnabledChirp;
+        DPPConfig->DPPEnable = pWifiEpDpp->bEnabled;
+
+        CCSP_LOGE("%s:%d:<DPP> Inside DppSetCfg isDPPConfigChanged:%d\n",__func__, __LINE__, pWifiEpDpp->isDPPConfigChanged);
+        MAPExt_PushDPPConfig(DPPConfig);
+        free(DPPConfig);
+        DPPConfig = NULL;
+    } else {
+        return ANSC_STATUS_FAILURE;
+}
+
+    return ANSC_STATUS_SUCCESS;
+}
+
+ANSC_STATUS
+CosaDmlDcGetConnectionStatus
+    (
+        ANSC_HANDLE                 hContext,
+        char*                       pValue,
+        ULONG*                      pulSize
+    )
+{
 
     UNREFERENCED_PARAMETER(hContext);
-    UNREFERENCED_PARAMETER(pCfg);
+    snprintf(pValue, *pulSize, "%s", "Not connected to the Gateway - Error");
+    return ANSC_STATUS_SUCCESS;
 
-    ANSC_STATUS                     returnStatus   = ANSC_STATUS_SUCCESS;
+}
 
-    if (FALSE)
-    {
-        return returnStatus;
-    }
-    else
-    {
-        return ANSC_STATUS_SUCCESS;
-    }
+ANSC_STATUS
+CosaDmlDcGetOnboardingStatus
+    (
+        ANSC_HANDLE                 hContext,
+        char*                       pValue,
+        ULONG*                      pulSize
+    )
+{
+
+    UNREFERENCED_PARAMETER(hContext);
+    snprintf(pValue, *pulSize, "%s", "Extender is online");
+    return ANSC_STATUS_SUCCESS;
 
 }

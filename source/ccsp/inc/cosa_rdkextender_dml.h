@@ -60,6 +60,34 @@ DeviceInfo_GetParamStringValue
 
  APIs for Object:
 
+    DeviceInfo.X_IPQ_Extender.
+
+    *  X_IPQ_Extender_GetParamStringValue
+    *  X_IPQ_Extender_GetParamIntValue
+
+***********************************************************************/
+
+ULONG
+X_IPQ_Extender_GetParamStringValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        char*                       pValue,
+        ULONG*                      pUlSize
+    );
+
+BOOL
+X_IPQ_Extender_GetParamIntValue
+    (
+        ANSC_HANDLE                 hInsContext,
+        char*                       ParamName,
+        int*                        pInt
+    );
+
+/***********************************************************************
+
+ APIs for Object:
+
     DeviceControl.
 
     *  X_CISCO_COM_DeviceControl_GetParamStringValue
@@ -352,3 +380,4 @@ X_DPP_Commit
     (
         ANSC_HANDLE                 hInsContext
     );
+

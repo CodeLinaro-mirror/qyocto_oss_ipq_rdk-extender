@@ -1,11 +1,16 @@
 {
     "MAP_Ext_Configs" : {
-        "DHCPLeaseTimeOut" : 5,
-        "wifiBStaAssocRetryCount" : 3,
+        "stateMachineTimeout" : 5,
+        "DHCPLeaseRetryCount" : 3,
         "PrimaryBridge" : "brlan0",
+        "PrimaryBridgeMac" : "eth1",
+        "PrimaryVLAN" : 10,
+        "NumRadios" : 3,
         "ping_config" : {
-            "timeout" : 1,
-            "retry_count" : 3
+            "eth_timeout" : 1,
+            "eth_retry_count" : 3,
+            "wifi_timeout" : 1,
+            "wifi_retry_count" : 3
         }
     }
 }

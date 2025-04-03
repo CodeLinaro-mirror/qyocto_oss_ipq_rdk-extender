@@ -32,6 +32,8 @@
 #define IP4_HDR_LEN 20
 #define ICMP_HDR_LEN 8
 
+int pingSequenceCnt = 0;
+
 static unsigned short calculate_checksum(unsigned short *buf, int32_t bytes)
 {
     unsigned long sum = 0;
@@ -143,7 +145,12 @@ bool fill_icmp_header(struct icmp *icmphdr, char* data, int datalen)
     icmphdr->icmp_type = ICMP_ECHO;
     icmphdr->icmp_code = 0;
     icmphdr->icmp_id = getpid();
-    icmphdr->icmp_seq = 0;
+
+    if ( pingSequenceCnt >= 65534) {
+        pingSequenceCnt = 0;
+    }
+
+    icmphdr->icmp_seq = htons(pingSequenceCnt);
     icmphdr->icmp_cksum = icmp4_checksum(icmphdr, data, datalen);
 
     return true;
@@ -170,7 +177,7 @@ bool fill_ethernet_frame (char* ether_frame, unsigned char *dest, unsigned char 
     return true;
 }
 
-bool pingll2(char *srcIP, char *dstIP, char *iface, int vlan, int timeout, int trylim)
+bool pingll2(char *srcIP, char *dstIP, char *iface, int vlan, double timeout, int trylim)
 {
     int i, send_sd, recv_sd, datalen, frame_len;
     struct ip send_iphdr, *recv_iphdr;
@@ -267,9 +274,12 @@ bool pingll2(char *srcIP, char *dstIP, char *iface, int vlan, int timeout, int t
 
                 if (inet_ntop (AF_INET, &(recv_iphdr->ip_src.s_addr), rec_ip, INET_ADDRSTRLEN) == NULL) {
                     EXTSVC_LOGE("inet_ntop() failed. %s", strerror (errno));
-                    break;
+                    continue;
                 }
-
+                if (recv_icmphdr->icmp_seq != htons(pingSequenceCnt)) {
+                    EXTSVC_LOGI("Ping sequence mismatch. Try again");
+                    continue;
+                }
                 if (!strcmp(dstIP, rec_ip)) {
                     EXTSVC_LOGD("Received ICMP echo from %s", rec_ip);
                     ping_ret = true;
@@ -282,6 +292,7 @@ bool pingll2(char *srcIP, char *dstIP, char *iface, int vlan, int timeout, int t
 
     close(send_sd);
     close(recv_sd);
+    pingSequenceCnt++;
 
     return ping_ret;
 }

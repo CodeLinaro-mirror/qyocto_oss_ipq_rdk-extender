@@ -357,58 +357,39 @@ int set_interface_up(const char *interface_name)
     return 0;
 }
 
-void _syscmd(char *cmd, char *retBuf, int retBufSize)
-{
-    FILE *f;
-    char *ptr = retBuf;
-    int bufSize=retBufSize, bufbytes=0, readbytes=0;
-    EXTSVC_LOGD("Executing command : %s", cmd);
-    if ((f = popen(cmd, "r")) == NULL) {
-        EXTSVC_LOGE("popen error: %s", cmd);
-        return;
+int _syscmd(char *command, char *outputBuffer, int bufferSize) {
+    FILE *file;
+    char *currentPosition = outputBuffer;
+    int remainingSize = bufferSize, commandResult = 0;
+
+    EXTSVC_LOGD("Executing command: %s", command);
+    if ((file = popen(command, "r")) == NULL) {
+        EXTSVC_LOGE("Failed to execute command: %s", command);
+        return -1;
     }
-    while (!feof(f)) {
-        *ptr = 0;
-        if(bufSize>=128) {
-            bufbytes=128;
-        } else {
-            bufbytes=bufSize-1;
-        }
-        fgets(ptr,bufbytes,f);
-        readbytes=strlen(ptr);
-        if (!readbytes) {
+
+    while (fgets(currentPosition, remainingSize, file) != NULL) {
+        int bytesRead = strlen(currentPosition);
+        remainingSize -= bytesRead;
+        currentPosition += bytesRead;
+        if (remainingSize <= 1) {
             break;
         }
-        bufSize-=readbytes;
-        ptr += readbytes;
     }
-    pclose(f);
-    retBuf[retBufSize-1]=0;
+
+    commandResult = pclose(file);
+    outputBuffer[bufferSize - 1] = 0;
+
+    return commandResult >> 8;
 }
 
 int restart_udhcpc(char* bridge)
 {
-    char udhcpc_pid_path[128];
-    FILE *udhcpc_pid_fd;
-    int curr_pid = -1;
     char cmd[MAX_CMD_BUFFER];
 
-    snprintf(udhcpc_pid_path, sizeof(udhcpc_pid_path), "/var/run/udhcpc-%s.pid", bridge);
-    udhcpc_pid_fd = fopen(udhcpc_pid_path, "r");
-    if (udhcpc_pid_fd == NULL) {
-        EXTSVC_LOGW("Cannot open udhcpc PID file at path %s", udhcpc_pid_path);
-    } else {
-        if (fscanf(udhcpc_pid_fd, "%d", &curr_pid) == 1) {
-            EXTSVC_LOGI("Killing existing udhcpc instance with PID %d", curr_pid);
-            if (kill(curr_pid, SIGTERM) == 0) {
-                EXTSVC_LOGI("Existing udhcpc instance %d on bridge %s is killed", curr_pid, bridge);
-            }
-        }
-        fclose(udhcpc_pid_fd);
-    }
-
-    snprintf(cmd, sizeof(cmd), "udhcpc -p /var/run/udhcpc-%s.pid -t 0 -i %s -x hostname:RDK-Extender"
-        " -C -R -O 212 -O 121 &", bridge, bridge);
+    snprintf(cmd, sizeof(cmd), "killall udhcpc; ifconfig %s 0;"
+        "udhcpc -p /var/run/udhcpc-%s.pid -t 0 -i %s -x hostname:RDK-Extender"
+        " -C -R -O 212 -O 121 &", bridge, bridge, bridge);
 
     EXTSVC_LOGI("Executing %s", cmd);
     system(cmd);
