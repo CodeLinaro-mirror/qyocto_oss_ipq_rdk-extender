@@ -23,50 +23,50 @@
 MAPExt_Device_t MAPExt_Dev;
 
 MAPExt_BstaEvent_t BstaDPPEventList[] = {
-    {EXT_BSTA_DPP_EVENT_AUTH_SUCCESS_e,EXT_BSTA_DPP_EVENT_AUTH_SUCCESS},
-    {EXT_BSTA_DPP_EVENT_AUTH_INIT_FAILED_e,EXT_BSTA_DPP_EVENT_AUTH_INIT_FAILED},
-    {EXT_BSTA_DPP_EVENT_NOT_COMPATIBLE_e,EXT_BSTA_DPP_EVENT_NOT_COMPATIBLE},
-    {EXT_BSTA_DPP_EVENT_RESPONSE_PENDING_e,EXT_BSTA_DPP_EVENT_RESPONSE_PENDING},
-    {EXT_BSTA_DPP_EVENT_SCAN_PEER_QR_CODE_e,EXT_BSTA_DPP_EVENT_SCAN_PEER_QR_CODE},
-    {EXT_BSTA_DPP_EVENT_AUTH_DIRECTION_e,EXT_BSTA_DPP_EVENT_AUTH_DIRECTION},
-    {EXT_BSTA_DPP_EVENT_CONF_RECEIVED_e,EXT_BSTA_DPP_EVENT_CONF_RECEIVED},
-    {EXT_BSTA_DPP_EVENT_CONF_SENT_e,EXT_BSTA_DPP_EVENT_CONF_SENT},
-    {EXT_BSTA_DPP_EVENT_CONF_FAILED_e,EXT_BSTA_DPP_EVENT_CONF_FAILED},
-    {EXT_BSTA_DPP_EVENT_CONN_STATUS_RESULT_e,EXT_BSTA_DPP_EVENT_CONN_STATUS_RESULT},
-    {EXT_BSTA_DPP_EVENT_CONFOBJ_AKM_e,EXT_BSTA_DPP_EVENT_CONFOBJ_AKM},
-    {EXT_BSTA_DPP_EVENT_CONFOBJ_SSID_e,EXT_BSTA_DPP_EVENT_CONFOBJ_SSID},
-    {EXT_BSTA_DPP_EVENT_CONFOBJ_SSID_CHARSET_e,EXT_BSTA_DPP_EVENT_CONFOBJ_SSID},
-    {EXT_BSTA_DPP_EVENT_CONFOBJ_PASS_e,EXT_BSTA_DPP_EVENT_CONFOBJ_PASS},
-    {EXT_BSTA_DPP_EVENT_CONFOBJ_PSK_e,EXT_BSTA_DPP_EVENT_CONFOBJ_PSK},
-    {EXT_BSTA_DPP_EVENT_CONNECTOR_e,EXT_BSTA_DPP_EVENT_CONNECTOR},
-    {EXT_BSTA_DPP_EVENT_C_SIGN_KEY_e,EXT_BSTA_DPP_EVENT_C_SIGN_KEY},
-    {EXT_BSTA_DPP_EVENT_PP_KEY_e,EXT_BSTA_DPP_EVENT_PP_KEY},
-    {EXT_BSTA_DPP_EVENT_NET_ACCESS_KEY_e,EXT_BSTA_DPP_EVENT_NET_ACCESS_KEY},
-    {EXT_BSTA_DPP_EVENT_SERVER_NAME_e,EXT_BSTA_DPP_EVENT_SERVER_NAME},
-    {EXT_BSTA_DPP_EVENT_CERTBAG_e,EXT_BSTA_DPP_EVENT_CERTBAG},
-    {EXT_BSTA_DPP_EVENT_CACERT_e,EXT_BSTA_DPP_EVENT_CACERT},
-    {EXT_BSTA_DPP_EVENT_MISSING_CONNECTOR_e,EXT_BSTA_DPP_EVENT_MISSING_CONNECTOR},
-    {EXT_BSTA_DPP_EVENT_NETWORK_ID_e,EXT_BSTA_DPP_EVENT_NETWORK_ID},
-    {EXT_BSTA_DPP_EVENT_CONFIGURATOR_ID_e,EXT_BSTA_DPP_EVENT_CONFIGURATOR_ID},
-    {EXT_BSTA_DPP_EVENT_RX_e,EXT_BSTA_DPP_EVENT_RX},
-    {EXT_BSTA_DPP_EVENT_TX_e,EXT_BSTA_DPP_EVENT_TX},
-    {EXT_BSTA_DPP_EVENT_TX_STATUS_e,EXT_BSTA_DPP_EVENT_TX_STATUS},
-    {EXT_BSTA_DPP_EVENT_FAIL_e,EXT_BSTA_DPP_EVENT_FAIL},
-    {EXT_BSTA_DPP_EVENT_PKEX_T_LIMIT_e,EXT_BSTA_DPP_EVENT_PKEX_T_LIMIT},
-    {EXT_BSTA_DPP_EVENT_INTRO_e,EXT_BSTA_DPP_EVENT_INTRO},
-    {EXT_BSTA_DPP_EVENT_CONF_REQ_RX_e,EXT_BSTA_DPP_EVENT_CONF_REQ_RX},
-    {EXT_BSTA_DPP_EVENT_CHIRP_STOPPED_e,EXT_BSTA_DPP_EVENT_CHIRP_STOPPED},
-    {EXT_BSTA_DPP_EVENT_MUD_URL_e,EXT_BSTA_DPP_EVENT_MUD_URL},
-    {EXT_BSTA_DPP_EVENT_BAND_SUPPORT_e,EXT_BSTA_DPP_EVENT_BAND_SUPPORT},
-    {EXT_BSTA_DPP_EVENT_CSR_e,EXT_BSTA_DPP_EVENT_CSR},
-    {EXT_BSTA_DPP_EVENT_CHIRP_RX_e,EXT_BSTA_DPP_EVENT_CHIRP_RX},
-    {EXT_BSTA_DPP_EVENT_CONF_NEEDED_e,EXT_BSTA_DPP_EVENT_CONF_NEEDED},
-    {EXT_BSTA_DPP_EVENT_PB_STATUS_e,EXT_BSTA_DPP_EVENT_PB_STATUS},
-    {EXT_BSTA_DPP_EVENT_PB_RESULT_e,EXT_BSTA_DPP_EVENT_PB_RESULT},
-    {EXT_BSTA_DPP_EVENT_RELAY_NEEDS_CONTROLLER_e,EXT_BSTA_DPP_EVENT_RELAY_NEEDS_CONTROLLER},
-    {EXT_BSTA_DPP_EVENT_DISC_CONF_e,EXT_BSTA_DPP_EVENT_DISC_CONF},
-    {EXT_BSTA_DPP_EVENT_GAS_QUERY_START_e,EXT_BSTA_DPP_EVENT_GAS_QUERY_START},
-    {EXT_BSTA_DPP_EVENT_GAS_QUERY_DONE_e,EXT_BSTA_DPP_EVENT_GAS_QUERY_DONE},
+    {DPP_EVENT_AUTH_SUCCESS_e,DPP_EVENT_AUTH_SUCCESS},
+    {DPP_EVENT_AUTH_INIT_FAILED_e,DPP_EVENT_AUTH_INIT_FAILED},
+    {DPP_EVENT_NOT_COMPATIBLE_e,DPP_EVENT_NOT_COMPATIBLE},
+    {DPP_EVENT_RESPONSE_PENDING_e,DPP_EVENT_RESPONSE_PENDING},
+    {DPP_EVENT_SCAN_PEER_QR_CODE_e,DPP_EVENT_SCAN_PEER_QR_CODE},
+    {DPP_EVENT_AUTH_DIRECTION_e,DPP_EVENT_AUTH_DIRECTION},
+    {DPP_EVENT_CONF_RECEIVED_e,DPP_EVENT_CONF_RECEIVED},
+    {DPP_EVENT_CONF_SENT_e,DPP_EVENT_CONF_SENT},
+    {DPP_EVENT_CONF_FAILED_e,DPP_EVENT_CONF_FAILED},
+    {DPP_EVENT_CONN_STATUS_RESULT_e,DPP_EVENT_CONN_STATUS_RESULT},
+    {DPP_EVENT_CONFOBJ_AKM_e,DPP_EVENT_CONFOBJ_AKM},
+    {DPP_EVENT_CONFOBJ_SSID_e,DPP_EVENT_CONFOBJ_SSID},
+    {DPP_EVENT_CONFOBJ_SSID_CHARSET_e,DPP_EVENT_CONFOBJ_SSID},
+    {DPP_EVENT_CONFOBJ_PASS_e,DPP_EVENT_CONFOBJ_PASS},
+    {DPP_EVENT_CONFOBJ_PSK_e,DPP_EVENT_CONFOBJ_PSK},
+    {DPP_EVENT_CONNECTOR_e,DPP_EVENT_CONNECTOR},
+    {DPP_EVENT_C_SIGN_KEY_e,DPP_EVENT_C_SIGN_KEY},
+    {DPP_EVENT_PP_KEY_e,DPP_EVENT_PP_KEY},
+    {DPP_EVENT_NET_ACCESS_KEY_e,DPP_EVENT_NET_ACCESS_KEY},
+    {DPP_EVENT_SERVER_NAME_e,DPP_EVENT_SERVER_NAME},
+    {DPP_EVENT_CERTBAG_e,DPP_EVENT_CERTBAG},
+    {DPP_EVENT_CACERT_e,DPP_EVENT_CACERT},
+    {DPP_EVENT_MISSING_CONNECTOR_e,DPP_EVENT_MISSING_CONNECTOR},
+    {DPP_EVENT_NETWORK_ID_e,DPP_EVENT_NETWORK_ID},
+    {DPP_EVENT_CONFIGURATOR_ID_e,DPP_EVENT_CONFIGURATOR_ID},
+    {DPP_EVENT_RX_e,DPP_EVENT_RX},
+    {DPP_EVENT_TX_e,DPP_EVENT_TX},
+    {DPP_EVENT_TX_STATUS_e,DPP_EVENT_TX_STATUS},
+    {DPP_EVENT_FAIL_e,DPP_EVENT_FAIL},
+    {DPP_EVENT_PKEX_T_LIMIT_e,DPP_EVENT_PKEX_T_LIMIT},
+    {DPP_EVENT_INTRO_e,DPP_EVENT_INTRO},
+    {DPP_EVENT_CONF_REQ_RX_e,DPP_EVENT_CONF_REQ_RX},
+    {DPP_EVENT_CHIRP_STOPPED_e,DPP_EVENT_CHIRP_STOPPED},
+    {DPP_EVENT_MUD_URL_e,DPP_EVENT_MUD_URL},
+    {DPP_EVENT_BAND_SUPPORT_e,DPP_EVENT_BAND_SUPPORT},
+    {DPP_EVENT_CSR_e,DPP_EVENT_CSR},
+    {DPP_EVENT_CHIRP_RX_e,DPP_EVENT_CHIRP_RX},
+    {DPP_EVENT_CONF_NEEDED_e,DPP_EVENT_CONF_NEEDED},
+    {DPP_EVENT_PB_STATUS_e,DPP_EVENT_PB_STATUS},
+    {DPP_EVENT_PB_RESULT_e,DPP_EVENT_PB_RESULT},
+    {DPP_EVENT_RELAY_NEEDS_CONTROLLER_e,DPP_EVENT_RELAY_NEEDS_CONTROLLER},
+    {DPP_EVENT_DISC_CONF_e,DPP_EVENT_DISC_CONF},
+    {DPP_EVENT_GAS_QUERY_START_e,DPP_EVENT_GAS_QUERY_START},
+    {DPP_EVENT_GAS_QUERY_DONE_e,DPP_EVENT_GAS_QUERY_DONE},
     {WPA_ASSOCIATING_e,WPA_ASSOCIATING},
     {ASSOC_REQ_RECIEVED_e,ASSOC_REQ_RECIEVED},
     {WPA_COMPLETED_e,WPA_COMPLETED},
@@ -917,15 +917,21 @@ int handle_wifi_bsta_start(MAPExt_Device_t *arg)
         EXTSVC_LOGW("Error setting %s to UP", pConf->PrimaryBridge);
     }
 
-    if (MAPExt_platform_getPrimaryVlan(&profileInfo->primaryVlan)) {
-        EXTSVC_LOGE("Error getPrimaryVLAN");
+    if (pConf->primaryVLAN != -1) {
+        if (MAPExt_platform_getPrimaryVlan(&profileInfo->primaryVlan)) {
+            EXTSVC_LOGE("Error getPrimaryVLAN");
+        }
+
+        if (!profileInfo->primaryVlan) profileInfo->primaryVlan = pConf->primaryVLAN;
+        snprintf(cmd, sizeof(cmd), "vconfig add %s %d", BHLink->BHActiveLink, profileInfo->primaryVlan);
+        system(cmd);
+
+        snprintf(BstaLink->bStaIface, sizeof(BstaLink->bStaIface), "%s.%d", BHLink->BHActiveLink, profileInfo->primaryVlan);
+    } else {
+        // VLAN backhaul support is disabled in config
+        profileInfo->primaryVlan = -1;
+        snprintf(BstaLink->bStaIface, sizeof(BstaLink->bStaIface), "%s", BHLink->BHActiveLink);
     }
-
-    if (!profileInfo->primaryVlan) profileInfo->primaryVlan = pConf->primaryVLAN;
-    snprintf(cmd, sizeof(cmd), "vconfig add %s %d", BHLink->BHActiveLink, profileInfo->primaryVlan);
-    system(cmd);
-
-    snprintf(BstaLink->bStaIface, sizeof(BstaLink->bStaIface), "%s.%d", BHLink->BHActiveLink, profileInfo->primaryVlan);
     if (set_interface_up(BstaLink->bStaIface) != 0) {
         EXTSVC_LOGW("Error setting %s to UP", BstaLink->bStaIface);
     }
@@ -1376,42 +1382,42 @@ void *MAPExt_wpa_ctrl_events_thread(void *arg)
                                 EXTSVC_LOGI("WPA_EVENT_NETWORK_REMOVED %s ", BHLink->BHActiveLink);
                                 break;
                             case WPA_EVENT_NETWORK_NOT_FOUND_e:
-                            case EXT_BSTA_DPP_EVENT_CONF_FAILED_e:
+                            case DPP_EVENT_CONF_FAILED_e:
                                 EXTSVC_LOGI("%s ", buf);
 								dpp_chirp_enable(1, BHLink->BHActiveLink);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_CHIRP_STOPPED_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_CHIRP_STOPPED %s ", buf);
+                            case DPP_EVENT_CHIRP_STOPPED_e:
+                                EXTSVC_LOGI("DPP_EVENT_CHIRP_STOPPED %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_RX_e:
+                            case DPP_EVENT_RX_e:
                                 EXTSVC_LOGI("DPP_RX %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_TX_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_TX %s ", buf);
+                            case DPP_EVENT_TX_e:
+                                EXTSVC_LOGI("DPP_EVENT_TX %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_DISC_CONF_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_CONF_FAILED  %s ", buf);
+                            case DPP_EVENT_DISC_CONF_e:
+                                EXTSVC_LOGI("DPP_EVENT_CONF_FAILED  %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_CONFOBJ_AKM_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_CONFOBJ_AKM  %s ", buf);
+                            case DPP_EVENT_CONFOBJ_AKM_e:
+                                EXTSVC_LOGI("DPP_EVENT_CONFOBJ_AKM  %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_CONFOBJ_PASS_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_CONFOBJ_PASS  %s ", buf);
+                            case DPP_EVENT_CONFOBJ_PASS_e:
+                                EXTSVC_LOGI("DPP_EVENT_CONFOBJ_PASS  %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_CONFOBJ_SSID_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_CONFOBJ_SSID  %s ", buf);
+                            case DPP_EVENT_CONFOBJ_SSID_e:
+                                EXTSVC_LOGI("DPP_EVENT_CONFOBJ_SSID  %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_CONF_RECEIVED_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_CONF_RECEIVED %s ", buf);
+                            case DPP_EVENT_CONF_RECEIVED_e:
+                                EXTSVC_LOGI("DPP_EVENT_CONF_RECEIVED %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_PB_RESULT_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_PB_RESULT %s ", buf);
+                            case DPP_EVENT_PB_RESULT_e:
+                                EXTSVC_LOGI("DPP_EVENT_PB_RESULT %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_GAS_QUERY_START_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_GAS_QUERY_START %s ", buf);
+                            case DPP_EVENT_GAS_QUERY_START_e:
+                                EXTSVC_LOGI("DPP_EVENT_GAS_QUERY_START %s ", buf);
                                 break;
-                            case EXT_BSTA_DPP_EVENT_GAS_QUERY_DONE_e:
-                                EXTSVC_LOGI("EXT_BSTA_DPP_EVENT_GAS_QUERY_DONE %s ", buf);
+                            case DPP_EVENT_GAS_QUERY_DONE_e:
+                                EXTSVC_LOGI("DPP_EVENT_GAS_QUERY_DONE %s ", buf);
                                 break;
                             default:
                                 break;

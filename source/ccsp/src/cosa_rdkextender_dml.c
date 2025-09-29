@@ -491,7 +491,6 @@ X_CISCO_COM_DeviceControl_GetParamStringValue
             return -1;
 
         return 0;
-
     }
 
     return -1;

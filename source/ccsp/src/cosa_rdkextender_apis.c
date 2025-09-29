@@ -57,6 +57,7 @@
 #define MAX_BUF_SIZE 64
 
 extern ANSC_HANDLE bus_handle;
+extern MAPExt_Device_t MAPExt_Dev;
 
 ANSC_STATUS
 CosaDmlDiGetSerialNumber
@@ -435,7 +436,14 @@ CosaDmlDcGetConnectionStatus
 {
 
     UNREFERENCED_PARAMETER(hContext);
-    snprintf(pValue, *pulSize, "%s", "Not connected to the Gateway - Error");
+
+    if (MAPExt_Dev.Data.state == STATE_PING_ETH_BH_SUCCESS ||
+        MAPExt_Dev.Data.state == STATE_PING_WIFI_BH_SUCCESS ) {
+        strlcpy(pValue, "Reachable", *pulSize);
+    } else {
+        strlcpy(pValue, "Not-Reachable", *pulSize);
+    }
+
     return ANSC_STATUS_SUCCESS;
 
 }
@@ -448,9 +456,20 @@ CosaDmlDcGetOnboardingStatus
         ULONG*                      pulSize
     )
 {
-
     UNREFERENCED_PARAMETER(hContext);
-    snprintf(pValue, *pulSize, "%s", "Extender is online");
-    return ANSC_STATUS_SUCCESS;
 
+    if (MAPExt_Dev.Data.state == STATE_PING_ETH_BH_SUCCESS ||
+        MAPExt_Dev.Data.state == STATE_PING_WIFI_BH_SUCCESS ) {
+        if (MAPExt_Dev.Data.onboarding_status == MAPEXT_ONBOARDED) {
+            strlcpy(pValue, "Onboarded", *pulSize);
+        } else if (MAPExt_Dev.Data.onboarding_status == MAPEXT_ONBOARDING) {
+            strlcpy(pValue, "Onboarding", *pulSize);
+        } else if (MAPExt_Dev.Data.onboarding_status == MAPEXT_NOT_ONBOARDED) {
+            strlcpy(pValue, "Not-Onboarded", *pulSize);
+        }
+    } else {
+        strlcpy(pValue, "Not-Onboarded", *pulSize);
+    }
+
+    return ANSC_STATUS_SUCCESS;
 }

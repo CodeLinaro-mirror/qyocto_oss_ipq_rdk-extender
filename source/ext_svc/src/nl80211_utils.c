@@ -357,30 +357,73 @@ int set_interface_up(const char *interface_name)
     return 0;
 }
 
-int _syscmd(char *command, char *outputBuffer, int bufferSize) {
-    FILE *file;
-    char *currentPosition = outputBuffer;
-    int remainingSize = bufferSize, commandResult = 0;
-
-    EXTSVC_LOGD("Executing command: %s", command);
-    if ((file = popen(command, "r")) == NULL) {
-        EXTSVC_LOGE("Failed to execute command: %s", command);
-        return -1;
+#if 0
+int _syscmd(char *cmd, char *retBuf, int retBufSize)
+{
+    FILE *f;
+    char *ptr = retBuf;
+    int bufSize=retBufSize, bufbytes=0, readbytes=0;
+    EXTSVC_LOGD("Executing command : %s", cmd);
+    if ((f = popen(cmd, "r")) == NULL) {
+        EXTSVC_LOGE("popen error: %s", cmd);
+        return;
     }
-
-    while (fgets(currentPosition, remainingSize, file) != NULL) {
-        int bytesRead = strlen(currentPosition);
-        remainingSize -= bytesRead;
-        currentPosition += bytesRead;
-        if (remainingSize <= 1) {
+    while (!feof(f)) {
+        *ptr = 0;
+        if(bufSize>=128) {
+            bufbytes=128;
+        } else {
+            bufbytes=bufSize-1;
+        }
+        fgets(ptr,bufbytes,f);
+        readbytes=strlen(ptr);
+        if (!readbytes) {
             break;
         }
+        bufSize-=readbytes;
+        ptr += readbytes;
+    }
+    pclose(f);
+    retBuf[retBufSize-1]=0;
+    return cmd_ret >> 8;
+}
+#endif
+int _syscmd(char *cmd, char *retBuf, int retBufSize)
+{
+    FILE *f;
+    char *ptr = retBuf;
+    int bufSize=retBufSize, bufbytes=0, readbytes=0, cmd_ret=0;
+    EXTSVC_LOGD("Executing command : %s", cmd);
+    if((f = popen(cmd, "r")) == NULL)
+    {
+        fprintf(stderr,"\npopen %s error\n", cmd);
+        EXTSVC_LOGE("popen error: %s", cmd);
+        return -1;
+    }
+    while(!feof(f))
+    {
+        *ptr = 0;
+        if(bufSize>=128)
+        {
+            bufbytes=128;
+        }
+        else
+        {
+            bufbytes=bufSize-1;
+        }
+        fgets(ptr,bufbytes,f);
+        readbytes=strlen(ptr);
+        if(!readbytes)
+        {
+            break;
+        }
+        bufSize-=readbytes;
+        ptr += readbytes;
     }
 
-    commandResult = pclose(file);
-    outputBuffer[bufferSize - 1] = 0;
-
-    return commandResult >> 8;
+    cmd_ret = pclose(f);
+    retBuf[retBufSize-1]=0;
+    return cmd_ret >> 8;
 }
 
 int restart_udhcpc(char* bridge)

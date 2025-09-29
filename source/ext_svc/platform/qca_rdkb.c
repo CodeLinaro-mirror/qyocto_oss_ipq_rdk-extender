@@ -215,15 +215,16 @@ void qca_mapAgentRestart()
    return ;
 }
 
-void *MultiAP_Controller_pipe_event(void *fd)
+void *MultiAP_Controller_pipe_event(void *arg)
 {
     char buff[256];
     int rc = -1, len;
     fd_set ReadFd;
-    int Fd = *(int *)fd;
+    MAPExt_Device_t *pMapExtDev = (MAPExt_Device_t *)arg;
+    int Fd = pMapExtDev->platformPriv.mesh_pipe_fd;
 
-    while (1)
-    {
+    pMapExtDev = (MAPExt_Device_t *)arg;
+    while (1) {
         memset(buff, 0, sizeof(buff));
         FD_ZERO(&ReadFd);
         FD_SET(Fd, &ReadFd);
@@ -241,7 +242,10 @@ void *MultiAP_Controller_pipe_event(void *fd)
             }
             PLT_LOGI("Received event on PIPE : %s",buff);
             if (strncmp(buff, "restart_qca_ezmesh_agent", strlen("restart_qca_ezmesh_agent"))==0) {
+                pMapExtDev->Data.onboarding_status = MAPEXT_ONBOARDING;
                 qca_mapAgentRestart();
+            } else if (strncmp(buff, "send_oper_chan_report", strlen("send_oper_chan_report")) == 0 ) {
+                pMapExtDev->Data.onboarding_status = MAPEXT_ONBOARDED;
             } else {
                 PLT_LOGE("Unknown command received on PIPE %s", buff);
             }
@@ -250,14 +254,14 @@ void *MultiAP_Controller_pipe_event(void *fd)
     return NULL;
 }
 
-int platform_mesh_pipe_listener_init() {
+int platform_mesh_pipe_listener_init(MAPExt_Device_t* pMapExtDev) {
     pthread_t tid;
     pthread_attr_t attr;
     struct stat statbuf;
     char namePipe[128];
-    int Fd;
     int ret;
 
+    pMapExtDev->Data.onboarding_status = MAPEXT_NOT_ONBOARDED;
     memset(&statbuf, 0, sizeof(statbuf));
     snprintf(namePipe, sizeof(namePipe), MESH_PIPE);
     if (stat(namePipe, &statbuf) != 0 || !S_ISFIFO(statbuf.st_mode)) {
@@ -269,8 +273,8 @@ int platform_mesh_pipe_listener_init() {
         }
     }
 
-    Fd = open(namePipe, O_RDWR);
-    if (Fd == -1) {
+    pMapExtDev->platformPriv.mesh_pipe_fd = open(namePipe, O_RDWR);
+    if (pMapExtDev->platformPriv.mesh_pipe_fd == -1) {
         PLT_LOGE("Unable to open pipe file.");
         return -1;
     }
@@ -278,7 +282,7 @@ int platform_mesh_pipe_listener_init() {
     pthread_attr_init(&attr);
     pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
 
-    pthread_create(&tid, &attr, MultiAP_Controller_pipe_event, &Fd);
+    pthread_create(&tid, &attr, MultiAP_Controller_pipe_event, pMapExtDev);
     return 0;
 }
 
@@ -681,7 +685,7 @@ int MAPExt_platform_init(MAPExt_Device_t* pMapExtDev)
         return -1;
     }
 
-    if (platform_mesh_pipe_listener_init() != 0) {
+    if (platform_mesh_pipe_listener_init(pMapExtDev) != 0) {
         PLT_LOGE("Error initializing Mesh Pipe");
         return -1;
     }
@@ -704,3 +708,4 @@ int MAPExt_platform_init(MAPExt_Device_t* pMapExtDev)
 
     return 0;
 }
+

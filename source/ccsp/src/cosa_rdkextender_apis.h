@@ -264,4 +264,5 @@ CosaDmlDcGetOnboardingStatus
         char*                       pValue,
         ULONG*                      pulSize
     );
+
 #endif
